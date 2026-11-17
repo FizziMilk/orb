@@ -403,7 +403,8 @@ button.play{flex:none;width:34px;height:28px;padding:0;font-size:.7rem;line-heig
     </div>
     <div class="card">
       <div class="card-head"><div class="grow"><h2>Party mode</h2><p class="muted small">In long drops the colour holds for a while, then jumps to another palette stop.</p></div></div>
-      <div class="seg" id="partySeg"><button data-v="0">Off</button><button data-v="1">Neighbours</button><button data-v="2">2 stops</button><button data-v="9">Anywhere</button></div>
+      <p class="muted small">How far it jumps</p>
+      <div class="seg" id="partySeg"><button data-v="1">Neighbours</button><button data-v="2">2 stops</button><button data-v="9">Anywhere</button></div>
       <div class="rows" id="partyCtl"></div>
     </div>
     <div class="card">
@@ -620,8 +621,10 @@ const FX_CARDS = [
     S('spinbeats', 'Duration', 0.5, 16, 0.5, { adv: true, fmt: v => v + ' beats' }), S('spinturns', 'Turns', 0.25, 8, 0.25, { adv: true }),
     S('spingain', 'Brightness', 1, 16, 0.5, { fmt: v => '×' + v }), S('spindim', 'Dims the rest', 0, 1, 0.05, { fmt: pct }),
     S('spinrev', 'Spin the other way', 0, 1, 1, { sw: true, hint: 'For this preset: the drop-end spin and the mirror-ball glitter turn the other way. Custom effects have their own switch.' }) ] },
-  { title: 'Drop ripple and slingshot', sub: 'When the drop lands.', toggle: 'fx_ripple', trig: 'ripple', col: 'ripple', autoDesc: 'a brighter glow colour', items: [
-    S('ripplegain', 'Ripple brightness', 0, 10, 0.5, { fmt: v => '×' + v }), S('sling', 'Slingshot colour push', 0, 0.6, 0.05, { fmt: v => v.toFixed(2) }) ] },
+  { title: 'Drop ripple', sub: 'A bright wave climbs the orb on the first beats of a drop.', toggle: 'fx_ripple', trig: 'ripple', col: 'ripple', autoDesc: 'a brighter glow colour', items: [
+    S('ripplegain', 'Brightness', 0, 10, 0.5, { fmt: v => '×' + v }) ] },
+  { title: 'Drop slingshot', sub: 'When the kicks come back after a build-up or break, the colour swings further along the palette in a moment, then eases back over about 12 beats. It never holds a new colour.', toggle: 'fx_sling', items: [
+    S('sling', 'Colour push', 0, 0.6, 0.05, { fmt: v => v.toFixed(2), hint: 'How far along the palette it swings after a build-up. A plain break gets 60% of this.' }) ] },
 ];
 const FEEL_DIPS = [
   S('dipdepth', 'Dip depth', 0, 0.95, 0.05, { fmt: pct }),
@@ -637,6 +640,7 @@ const POWER = [                                        // global: the same for e
   S('aafilter', 'Melody filter', 0, 1, 1, { sw: true, hint: 'Cuts high sounds (cymbals, vocal overtones) before the melody analysis so they can\'t pass as notes. (Untested)' }),
   S('tempofit', 'Steadier tempo', 0, 1, 1, { sw: true, hint: 'Works out the tempo from the last 8 kicks instead of one gap at a time, so it wobbles less. Slower response time.' }),
   S('punchkick', 'Kicks under heavy sub', 0, 1, 1, { sw: true, hint: 'Also finds kicks where the sub bass ducks under the kick, as in hard bounce. Off = only the original kick check.' }),
+  S('kickdips', 'Dips only on kicks', 0, 1, 1, { sw: true, hint: 'On: the glow dips on each detected kick and nothing else. Off: the dips follow the bass level, so bass notes between the kicks dim the light too (how it worked until v176).' }),
   S('heatbusy', 'Heat from busy music', 0, 1, 0.05, { fmt: v => v == 0 ? 'off' : Math.round(v * 100) + '%', hint: 'Heat also rises when the kicks, bass and hats are all going, not only when the music gets louder. A DJ mix stays at one volume, so without this the big switch-ups barely warm the colour. 0 = loudness only.' }),
   S('relbeats', 'Bass dip recovery', 0, 1, 0.05, { fmt: v => v == 0 ? 'off' : Math.round(v * 100) + '% of a beat', hint: 'How quickly the glow comes back after each bass dip, timed to the beat so fast and slow songs both look right. 30% = back after about a third of a beat. Off = each preset uses its own fixed time (Feel, Advanced, Recovery).' }),
   S('levelrise', 'Louder music: adjust to volume over', 1000, 20000, 500, { fmt: v => (v / 1000).toFixed(1) + ' s', hint: 'When the music gets louder, the orb takes this long to treat it as the new normal. Longer = drops stay at full brightness for longer.' }),
@@ -728,7 +732,7 @@ const sendTimers = {};
 function sendSoon(line, key) { clearTimeout(sendTimers[key]); sendTimers[key] = setTimeout(() => send(line), 70); }
 const endWaiters = [];
 let activeSlot = -1, dirty = false, quietSend = false;   // the preset the orb is on, and unsaved changes to it
-const DEVICE_KEYS = ['ledma', 'fxshare', 'floor', 'sparse', 'relbeats', 'headroom', 'levelrise', 'nodlead', 'aafilter', 'tempofit', 'punchkick', 'heatbusy', ...Array.from({ length: 12 }, (_, k) => 'remfx' + k)];
+const DEVICE_KEYS = ['ledma', 'fxshare', 'floor', 'sparse', 'relbeats', 'headroom', 'levelrise', 'nodlead', 'aafilter', 'tempofit', 'punchkick', 'heatbusy', 'kickdips', ...Array.from({ length: 12 }, (_, k) => 'remfx' + k)];
 let editAll = false;                                   // 'Edit all presets' mode
 function updateSaveBtn() {
   const b = $('btnSave'), s = activeSlot >= 0 ? slots[activeSlot] : null;
@@ -794,7 +798,7 @@ function renderAll() {
   controls.forEach(c => c.render());
   if (window.remoteReady) renderRemote();
   if (window.cfxReady) cfxRender();
-  toggles.forEach(t => t.cb.checked = vals[t.key] == 1);
+  toggles.forEach(t => t.cb.checked = vals[t.key] == 1 && !(t.key === 'fx_party' && vals.partyrange !== undefined && +vals.partyrange === 0));   // party: the old 'Off' choice also counts as off
   document.querySelectorAll('#modeSeg button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.mode === +(vals.mode ?? 0))));
   $('lampCtl').hidden = vals.mode != 1;
   $('lampGradCtl').hidden = vals.lampgrad != 1;
@@ -906,6 +910,20 @@ FX_CARDS.forEach(c => {
   if (c.col) card.appendChild(colourRow(c.col, c.autoDesc));
   $('fxCards').appendChild(card);
 });
+{ // Party mode: built in the Colours tab's HTML, shown here with the other effects
+  const card = $('partySeg').closest('.card'), head = card.querySelector('.card-head');
+  head.querySelector('p').textContent = 'In long drops the colour holds for a while, then jumps to another palette stop. A sudden change, so it can feel wrong with gradient looks.';
+  head.insertAdjacentHTML('beforeend', '<button class="small play" title="Try" aria-label="Try" data-trig="party">▶</button>');
+  const sw = document.createElement('label'); sw.className = 'switch'; sw.title = 'Party mode on/off';
+  sw.innerHTML = '<input type="checkbox" aria-label="Party mode on or off"><span></span>';
+  const cb = sw.querySelector('input');
+  cb.addEventListener('change', () => {
+    vals.fx_party = cb.checked ? 1 : 0; send('set fx_party ' + vals.fx_party);
+    if (cb.checked && !+vals.partyrange) { vals.partyrange = 1; send('set partyrange 1'); }   // (the old 'Off' choice)
+    renderAll(); });
+  toggles.push({ key: 'fx_party', cb }); head.appendChild(sw);
+  $('fxCards').appendChild(card);
+}
 // ---------------- Custom effects (effects studio) ----------------
 // The design (LEDs, movement, trigger, sections, length, fade, blend) is shared by every preset and kept on the orb
 // ('fxd' + 'fxsave'); on/off, colour, brightness and speed are normal preset settings (cfKon, col_cfK, cfKgain, ...).
@@ -2233,7 +2251,7 @@ const DEMO = { bright: 255, headroom: 6, mode: 0, lamphue: 20, lampsat: 200, lam
   clapgain: 4.5, clapdb: 3, hats: 1, hatgain: 4, hatdb: 2, roll: 0.3, sparkgain: 6, sparkbusy: 1.2, spinbeats: 2, spinturns: 1, spingain: 8, spindim: 0.8,
   ripplegain: 4, sling: 0.3, dipdepth: 0.6, diprelease: 80, singmin: 0.15, singceil: 0.6, singdrift: 0.05, floor: 0, buildlift: 0.15, kickdb: 6,
   sparse: 6, fxshare: 0.27, ledma: 480,
-  relbeats: 0.3, levelrise: 8000, nodlead: 1, aafilter: 1, tempofit: 1, punchkick: 1, heatbusy: 0.7, spinrev: 0, depthslow: 0, zscale: 1, gscheme: 1, gbal: 0, gspin: 0, gheat: 0, pump: 0, bassh: 0, volfill: 0, zones: 0, zc0: 0.4, zc1: 0.22, zc2: 0.15, zc3: 0.15, grad: 0, gradsrc: 0, gradspread: 0.5, gh0: 160, gh1: 192, gh2: 232, gh3: 12, gs0: 255, gs1: 255, gs2: 255, gs3: 255, gb0: 1, gb1: 1, gb2: 1, gb3: 1,
+  relbeats: 0.3, levelrise: 8000, nodlead: 1, aafilter: 1, tempofit: 1, punchkick: 1, heatbusy: 0.7, kickdips: 1, spinrev: 0, depthslow: 0, zscale: 1, gscheme: 1, gbal: 0, gspin: 0, gheat: 0, pump: 0, bassh: 0, volfill: 0, zones: 0, zc0: 0.4, zc1: 0.22, zc2: 0.15, zc3: 0.15, grad: 0, gradsrc: 0, gradspread: 0.5, gh0: 160, gh1: 192, gh2: 232, gh3: 12, gs0: 255, gs1: 255, gs2: 255, gs3: 255, gb0: 1, gb1: 1, gb2: 1, gb3: 1,
   gdrive: 0, revrange: 12, revmin: 0.25, revrel: 250, bandmin: 0.2, gbuild: 1, lampgrad: 0, lamphue2: 200, lampsat2: 200,
   col_eye: 0, hue_eye: 0, sat_eye: 0, shift_eye: 0, col_clap: 0, hue_clap: 0, sat_clap: 255, shift_clap: 36,
   col_spin: 0, hue_spin: 0, sat_spin: 200, shift_spin: 36, col_ripple: 0, hue_ripple: 0, sat_ripple: 255, shift_ripple: 0,

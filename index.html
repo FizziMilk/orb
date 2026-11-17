@@ -637,6 +637,7 @@ const POWER = [                                        // global: the same for e
   S('aafilter', 'Melody filter', 0, 1, 1, { sw: true, hint: 'Cuts high sounds (cymbals, vocal overtones) before the melody analysis so they can\'t pass as notes. (Untested)' }),
   S('tempofit', 'Steadier tempo', 0, 1, 1, { sw: true, hint: 'Works out the tempo from the last 8 kicks instead of one gap at a time, so it wobbles less. Slower response time.' }),
   S('punchkick', 'Kicks under heavy sub', 0, 1, 1, { sw: true, hint: 'Also finds kicks where the sub bass ducks under the kick, as in hard bounce. Off = only the original kick check.' }),
+  S('heatbusy', 'Heat from busy music', 0, 1, 0.05, { fmt: v => v == 0 ? 'off' : Math.round(v * 100) + '%', hint: 'Heat also rises when the kicks, bass and hats are all going, not only when the music gets louder. A DJ mix stays at one volume, so without this the big switch-ups barely warm the colour. 0 = loudness only.' }),
   S('relbeats', 'Bass dip recovery', 0, 1, 0.05, { fmt: v => v == 0 ? 'off' : Math.round(v * 100) + '% of a beat', hint: 'How quickly the glow comes back after each bass dip, timed to the beat so fast and slow songs both look right. 30% = back after about a third of a beat. Off = each preset uses its own fixed time (Feel, Advanced, Recovery).' }),
   S('levelrise', 'Louder music: adjust to volume over', 1000, 20000, 500, { fmt: v => (v / 1000).toFixed(1) + ' s', hint: 'When the music gets louder, the orb takes this long to treat it as the new normal. Longer = drops stay at full brightness for longer.' }),
   S('nodlead', 'Dancer timing', 0, 2, 0.05, { fmt: v => v == 0 ? 'off' : Math.round(v * 100) + '%', hint: 'The dancer starts each nod early so it lands on the beat. 100% = the calculated amount; lower if it looks early, higher if it still looks late.' }),
@@ -727,7 +728,7 @@ const sendTimers = {};
 function sendSoon(line, key) { clearTimeout(sendTimers[key]); sendTimers[key] = setTimeout(() => send(line), 70); }
 const endWaiters = [];
 let activeSlot = -1, dirty = false, quietSend = false;   // the preset the orb is on, and unsaved changes to it
-const DEVICE_KEYS = ['ledma', 'fxshare', 'floor', 'sparse', 'relbeats', 'headroom', 'levelrise', 'nodlead', 'aafilter', 'tempofit', 'punchkick', ...Array.from({ length: 12 }, (_, k) => 'remfx' + k)];
+const DEVICE_KEYS = ['ledma', 'fxshare', 'floor', 'sparse', 'relbeats', 'headroom', 'levelrise', 'nodlead', 'aafilter', 'tempofit', 'punchkick', 'heatbusy', ...Array.from({ length: 12 }, (_, k) => 'remfx' + k)];
 let editAll = false;                                   // 'Edit all presets' mode
 function updateSaveBtn() {
   const b = $('btnSave'), s = activeSlot >= 0 ? slots[activeSlot] : null;
@@ -2232,7 +2233,7 @@ const DEMO = { bright: 255, headroom: 6, mode: 0, lamphue: 20, lampsat: 200, lam
   clapgain: 4.5, clapdb: 3, hats: 1, hatgain: 4, hatdb: 2, roll: 0.3, sparkgain: 6, sparkbusy: 1.2, spinbeats: 2, spinturns: 1, spingain: 8, spindim: 0.8,
   ripplegain: 4, sling: 0.3, dipdepth: 0.6, diprelease: 80, singmin: 0.15, singceil: 0.6, singdrift: 0.05, floor: 0, buildlift: 0.15, kickdb: 6,
   sparse: 6, fxshare: 0.27, ledma: 480,
-  relbeats: 0.3, levelrise: 8000, nodlead: 1, aafilter: 1, tempofit: 1, punchkick: 1, spinrev: 0, depthslow: 0, zscale: 1, gscheme: 1, gbal: 0, gspin: 0, gheat: 0, pump: 0, bassh: 0, volfill: 0, zones: 0, zc0: 0.4, zc1: 0.22, zc2: 0.15, zc3: 0.15, grad: 0, gradsrc: 0, gradspread: 0.5, gh0: 160, gh1: 192, gh2: 232, gh3: 12, gs0: 255, gs1: 255, gs2: 255, gs3: 255, gb0: 1, gb1: 1, gb2: 1, gb3: 1,
+  relbeats: 0.3, levelrise: 8000, nodlead: 1, aafilter: 1, tempofit: 1, punchkick: 1, heatbusy: 0.7, spinrev: 0, depthslow: 0, zscale: 1, gscheme: 1, gbal: 0, gspin: 0, gheat: 0, pump: 0, bassh: 0, volfill: 0, zones: 0, zc0: 0.4, zc1: 0.22, zc2: 0.15, zc3: 0.15, grad: 0, gradsrc: 0, gradspread: 0.5, gh0: 160, gh1: 192, gh2: 232, gh3: 12, gs0: 255, gs1: 255, gs2: 255, gs3: 255, gb0: 1, gb1: 1, gb2: 1, gb3: 1,
   gdrive: 0, revrange: 12, revmin: 0.25, revrel: 250, bandmin: 0.2, gbuild: 1, lampgrad: 0, lamphue2: 200, lampsat2: 200,
   col_eye: 0, hue_eye: 0, sat_eye: 0, shift_eye: 0, col_clap: 0, hue_clap: 0, sat_clap: 255, shift_clap: 36,
   col_spin: 0, hue_spin: 0, sat_spin: 200, shift_spin: 36, col_ripple: 0, hue_ripple: 0, sat_ripple: 255, shift_ripple: 0,

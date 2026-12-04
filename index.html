@@ -879,6 +879,10 @@ $('gradHold').addEventListener('change', () => { $('gradHoldRow').hidden = !$('g
 $('gradHoldV').addEventListener('input', () => { $('gradHoldO').textContent = $('gradHoldV').value; clearTimeout(sendTimers.hold); sendTimers.hold = setTimeout(sendHold, 120); });
 $('btnReveal').addEventListener('click', () => { send('tool reveal'); toast('The light climbs to the face and back down once'); });
 { const r = toggle('lampbreathe', 'Slow breathing', 'Gently rises and falls instead of a steady light.', null); r.style.borderTop = '0'; $('lampCtl').appendChild(r); }
+{ const box = document.createElement('div'); box.className = 'rows';
+  box.appendChild(slider(S('lamproom', 'Follows the room', 0, 0.9, 0.05, { fmt: v => +v == 0 ? 'Off (steady)' : 'Quiet room: ' + Math.round((1 - v) * 100) + '%', hint: 'Gets brighter when the room is loud (talking, games, music) and settles back over a few seconds when it is quiet. The brightness above is the loud level.' })));
+  $('lampCtl').appendChild(box); }
+$('lampCtl').appendChild(toggle('lampfx', 'Effects on the lamp', 'Draws this preset\'s glitter (mirror ball or embers) and custom effects on top of the lamp. Set them up on the Effects tab.', null));
 $('lampCtl').appendChild(toggle('lampgrad', 'Two colours', 'Fades from the colour above at the bottom to a second colour at the top.', null));
 { const box = document.createElement('div'); box.className = 'rows'; box.id = 'lampGradCtl';
   [S('lamphue2', 'Top colour', 0, 255, 1, { hue: true }), S('lampsat2', 'Top saturation', 0, 255, 1)].forEach(d => box.appendChild(slider(d)));
@@ -2243,7 +2247,7 @@ if (matchMedia('(pointer: coarse)').matches) {
 }
 
 // ---------------- Demo orb (no Bluetooth) ----------------
-const DEMO = { bright: 255, headroom: 6, mode: 0, lamphue: 20, lampsat: 200, lampbright: 120, lampbreathe: 0,
+const DEMO = { bright: 255, headroom: 6, mode: 0, lamphue: 20, lampsat: 200, lampbright: 120, lampbreathe: 0, lamproom: 0, lampfx: 0,
   fx_sing: 1, fx_singer: 1, fx_flood: 1, fx_dancer: 1, fx_claps: 1, fx_hats: 1, fx_roll: 1, fx_sparkles: 1, fx_spin: 1, fx_ripple: 1, fx_sling: 1, fx_party: 1, fx_dips: 1,
   moodscale: 0.8, coloursmooth: 0.0025, warmth: 0.7, warmin: 0.01, warmout: 0.0012, pastel: 170, wobble: 0.03, idlehue: 112, accent: 36,
   partyrange: 1, partychance: 0.6, partyhold: 32, eyesing: 38, pitch: 1, sidemax: 1, open: 0.75, spring: 250, floodbright: 150,

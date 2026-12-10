@@ -504,6 +504,11 @@ button.play{flex:none;width:34px;height:28px;padding:0;font-size:.7rem;line-heig
       <div class="numrow"><input type="password" inputmode="numeric" id="adminPin" autocomplete="off" aria-label="Admin PIN" placeholder="Admin PIN" style="width:120px"><input type="password" id="newPin" autocomplete="off" aria-label="New PIN" placeholder="New PIN" style="width:120px"><button id="setPin">Change PIN</button></div>
     </div>
     <div class="card">
+      <h2>Front (puck)</h2>
+      <p class="muted small">Which column of LEDs faces the audience (0-16). Step with the arrows: the bottom-ring LED of that column lights white. When it points at the audience, press Set front. The eye, clap and hat spots follow it.</p>
+      <div class="numrow"><button class="small" id="pfPrev" aria-label="Previous column">◀</button><input type="number" id="pfCol" min="0" max="16" value="0" aria-label="Front column" style="width:64px;text-align:center"><button class="small" id="pfNext" aria-label="Next column">▶</button><button id="pfSet">Set front</button><button class="small" id="pfStop">Lights back</button></div>
+    </div>
+    <div class="card">
       <h2>Wi-Fi update (puck)</h2>
       <p class="muted small">Puts the puck into update mode without its button. It joins your saved Wi-Fi, or makes its own network "Orb Puck update" (password puckupdate). Then open the address shown below in a browser on that network and upload the .bin. Needs the admin PIN. The old orb doesn't have this.</p>
       <div class="numrow"><input type="password" inputmode="numeric" id="updAdmin" autocomplete="off" aria-label="Admin PIN" placeholder="Admin PIN" style="width:120px"><button id="updGo">Update over Wi-Fi</button></div>
@@ -2085,6 +2090,12 @@ function savePin(p) { if (!p) return; try { localStorage.setItem('orbPin', p); }
 function showPin(msg) { hideLoading(); $('pinBox').hidden = false; if (msg) $('pinMsg').textContent = msg; $('pinIn').value = ''; $('pinIn').focus(); }
 $('pinGo').addEventListener('click', () => { const p = $('pinIn').value.trim(); if (!p) return; pendingPin = p; send('pin ' + p); });
 $('pinIn').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('pinGo').click(); });
+function pfShow(n) { n = ((Math.round(n) % 17) + 17) % 17; $('pfCol').value = n; send('tool find ' + n); }
+$('pfPrev').addEventListener('click', () => pfShow(+$('pfCol').value - 1));
+$('pfNext').addEventListener('click', () => pfShow(+$('pfCol').value + 1));
+$('pfCol').addEventListener('change', () => pfShow(+$('pfCol').value));
+$('pfSet').addEventListener('click', () => { const n = ((Math.round(+$('pfCol').value) % 17) + 17) % 17; send('front ' + n); send('save'); send('tool off'); toast('Front set to column ' + n); });
+$('pfStop').addEventListener('click', () => send('tool off'));
 $('updGo').addEventListener('click', () => {
   const a = $('updAdmin').value.trim(); if (!a) { toast('Enter the admin PIN first'); return; }
   send('update ' + a); $('updMsg').textContent = 'Asking the puck to start update mode…';

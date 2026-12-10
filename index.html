@@ -504,6 +504,14 @@ button.play{flex:none;width:34px;height:28px;padding:0;font-size:.7rem;line-heig
       <div class="numrow"><input type="password" inputmode="numeric" id="adminPin" autocomplete="off" aria-label="Admin PIN" placeholder="Admin PIN" style="width:120px"><input type="password" id="newPin" autocomplete="off" aria-label="New PIN" placeholder="New PIN" style="width:120px"><button id="setPin">Change PIN</button></div>
     </div>
     <div class="card">
+      <h2>Wi-Fi update (puck)</h2>
+      <p class="muted small">Puts the puck into update mode without its button. It joins your saved Wi-Fi, or makes its own network "Orb Puck update" (password puckupdate). Then open the address shown below in a browser on that network and upload the .bin. Needs the admin PIN. The old orb doesn't have this.</p>
+      <div class="numrow"><input type="password" inputmode="numeric" id="updAdmin" autocomplete="off" aria-label="Admin PIN" placeholder="Admin PIN" style="width:120px"><button id="updGo">Update over Wi-Fi</button></div>
+      <div class="numrow" style="margin-top:8px"><input type="text" id="wifiName" autocomplete="off" aria-label="Wi-Fi name" placeholder="Home Wi-Fi name" style="width:150px"><input type="password" id="wifiPass" autocomplete="off" aria-label="Wi-Fi password" placeholder="Wi-Fi password" style="width:150px"><button id="wifiSave" class="small">Save Wi-Fi</button></div>
+      <p class="muted small">Saving your home Wi-Fi (uses the admin PIN above) lets the puck join it in update mode, so you can stay on your own network.</p>
+      <p class="small mono" id="updMsg"></p>
+    </div>
+    <div class="card">
       <h2>Serial log</h2>
       <div class="numrow">
         <select id="logMode" aria-label="Serial log mode">
@@ -583,6 +591,7 @@ const COLOUR = [
   S('pastel', 'Build-up pastel fade', 0, 200, 5, { adv: true, fmt: v => Math.round(v / 2) + '%' }),
   S('wobble', 'Slow drift', 0, 0.15, 0.005, { adv: true, fmt: v => v.toFixed(3) }),
   S('idlehue', 'Idle breathing colour', -1, 255, 1, { hue: true, hint: 'Shown after a few seconds of silence. Far left keeps the last colour.' }),
+  S('idlesteady', 'Steady in silence', 0, 1, 1, { sw: true, hint: 'For this preset: when the room goes quiet, the orb holds a steady glow at full brightness (with its glitter and effects) instead of the dim breathing.' }),
 ];
 const PARTY = [
   S('partychance', 'Chance per drop', 0, 1, 0.05, { fmt: pct }),
@@ -2060,6 +2069,12 @@ function onLine(line) {
   }
   if (w[0] === 'demo') { const bi = w.indexOf('bpm'); if (bi > 0) { const bpm = +w[bi + 1]; DV_SPB = 60 / bpm; $('demoBpm').value = bpm; $('demoBpmO').textContent = bpm + ' BPM'; }
     $('demoSong').checked = w[1] === 'on'; $('demoSongState').textContent = w[1] === 'on' ? 'Playing on the orb. Below: what the song is doing right now, next to what the orb detects.' : ''; demoVizSet(w[1] === 'on'); }
+  if (line.startsWith('# update')) $('updMsg').textContent = line.replace(/^# update:? ?/, '');   // update mode: which network, which address
+  else if (w[0] === 'update' && w[1]) { const m = $('updMsg'); if (!m.textContent.includes(w[1])) m.textContent += (m.textContent ? ' - ' : '') + 'address http://' + w[1]; toast('Update mode on'); }
+  else if (line.startsWith('? update')) { $('updMsg').textContent = ''; toast('Admin PIN is wrong - no update mode'); }
+  else if (line.startsWith('? wifi')) toast('Admin PIN is wrong - Wi-Fi not saved');
+  else if (w[0] === 'ok' && w[1] === 'wifi') toast(w.length > 2 && w[2] !== 'forgotten' ? 'Wi-Fi saved: ' + w.slice(2).join(' ') : 'Wi-Fi forgotten');
+  else if (line.startsWith('? unknown') && $('updMsg').textContent.startsWith('Asking')) $('updMsg').textContent = 'This orb has no Wi-Fi update (puck only).';
   if (w[0] === 'ok' && w[1] === 'pall') { toast(`Saved to ${w[3]} presets`); send('pinfo'); }
   if (w[0] === 'ok' && (w[1] === 'pload' || w[1] === 'psave')) { if (w[1] === 'pload') gettingAll = true; activeSlot = +w[2]; dirty = false; updateSaveBtn(); }
   if (w[0] === 'cur') { activeSlot = +w[1]; updateSaveBtn(); }
@@ -2070,6 +2085,16 @@ function savePin(p) { if (!p) return; try { localStorage.setItem('orbPin', p); }
 function showPin(msg) { hideLoading(); $('pinBox').hidden = false; if (msg) $('pinMsg').textContent = msg; $('pinIn').value = ''; $('pinIn').focus(); }
 $('pinGo').addEventListener('click', () => { const p = $('pinIn').value.trim(); if (!p) return; pendingPin = p; send('pin ' + p); });
 $('pinIn').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('pinGo').click(); });
+$('updGo').addEventListener('click', () => {
+  const a = $('updAdmin').value.trim(); if (!a) { toast('Enter the admin PIN first'); return; }
+  send('update ' + a); $('updMsg').textContent = 'Asking the puck to start update mode…';
+});
+$('wifiSave').addEventListener('click', () => {
+  const a = $('updAdmin').value.trim(), n = $('wifiName').value.trim(), pw = $('wifiPass').value;
+  if (!a) { toast('Enter the admin PIN first'); return; }
+  if (!n || n.includes('|')) { toast('Enter the Wi-Fi name'); return; }
+  send('wifi ' + a + ' ' + n + '|' + pw); $('wifiPass').value = '';
+});
 $('setPin').addEventListener('click', () => {
   const p = $('newPin').value.trim();
   if (p.length < 4 || p.length > 8 || /\s/.test(p)) { toast('Use 4 to 8 characters, no spaces'); return; }
@@ -2247,7 +2272,7 @@ if (matchMedia('(pointer: coarse)').matches) {
 }
 
 // ---------------- Demo orb (no Bluetooth) ----------------
-const DEMO = { bright: 255, headroom: 6, mode: 0, lamphue: 20, lampsat: 200, lampbright: 120, lampbreathe: 0, lamproom: 0, lampfx: 0,
+const DEMO = { bright: 255, headroom: 6, mode: 0, lamphue: 20, lampsat: 200, lampbright: 120, lampbreathe: 0, lamproom: 0, lampfx: 0, idlesteady: 0,
   fx_sing: 1, fx_singer: 1, fx_flood: 1, fx_dancer: 1, fx_claps: 1, fx_hats: 1, fx_roll: 1, fx_sparkles: 1, fx_spin: 1, fx_ripple: 1, fx_sling: 1, fx_party: 1, fx_dips: 1,
   moodscale: 0.8, coloursmooth: 0.0025, warmth: 0.7, warmin: 0.01, warmout: 0.0012, pastel: 170, wobble: 0.03, idlehue: 112, accent: 36,
   partyrange: 1, partychance: 0.6, partyhold: 32, eyesing: 38, pitch: 1, sidemax: 1, open: 0.75, spring: 250, floodbright: 150,

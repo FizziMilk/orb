@@ -726,7 +726,7 @@ const vals = {};               // key -> number (from the orb)
 let pal = [];                  // [[pos, hue, sat], ...]
 let rows = { n: 4, center: 2, dir: 1, r: [12.5, 28, 43, 57] };
 let spots = [53, 54, 55, 45, 46, 47, 6, 7, 8, 17, 18, 19];
-let ledCount = 59;
+let ledCount = 59, turnsN = 4;                         // (the puck says 'turns 5': 5 rings of 17)
 let link = null;               // { send(line) }
 let palDirty = false;
 
@@ -991,7 +991,7 @@ function fxFromCode(v) {
 // across the back. Each turn's length comes from the front-line calibration (15.5 / 15 / 14 LEDs)
 function ledSpots() {
   const n = rows.n, R = rows.r, out = [];
-  const lenAfter = r => r < n - 1 ? R[r + 1] - R[r] : (n > 1 ? R[n - 1] - R[n - 2] : ledCount / 4);
+  const lenAfter = r => r < n - 1 ? R[r + 1] - R[r] : (n > 1 ? R[n - 1] - R[n - 2] : ledCount / turnsN);
   const lenBefore = r => r > 0 ? R[r] - R[r - 1] : lenAfter(0);
   for (let i = 0; i < ledCount; i++) {
     let r = 0; for (let k = 1; k < n; k++) if (Math.abs(i - R[k]) < Math.abs(i - R[r])) r = k;
@@ -1004,7 +1004,7 @@ function ledSpots() {
 
 // Preview: the same movement maths as the orb, for the map
 function fxWeights(d, p, spots, st) {
-  const n = ledCount, tl = n / 4, w = new Array(n).fill(0), sz = Math.max(1, d.size), q0 = (p * Math.max(1, d.reps)) % 1, q = st && st.rev ? 1 - q0 : q0;
+  const n = ledCount, T = turnsN, tl = n / T, w = new Array(n).fill(0), sz = Math.max(1, d.size), q0 = (p * Math.max(1, d.reps)) % 1, q = st && st.rev ? 1 - q0 : q0;
   const sel = []; for (let i = 0; i < n; i++) if (d.mask[i]) sel.push(i);
   const rank = new Array(n).fill(-1); sel.forEach((i, r) => rank[i] = r);
   for (const i of sel) {
@@ -1012,7 +1012,7 @@ function fxWeights(d, p, spots, st) {
     switch (d.move) {
       case 0: w[i] = 1; break;
       case 1: { const dl = Math.abs(((a - q + 10.5) % 1) - 0.5) * tl; w[i] = Math.max(0, 1 - dl / sz); break; }
-      case 2: case 3: { const sw = sz / 10; let H = -sw + q * (4 + 2 * sw); if (d.move === 3) H = 4 - H; w[i] = Math.max(0, 1 - Math.abs(h - H) / sw); break; }
+      case 2: case 3: { const sw = sz / 10; let H = -sw + q * (T + 2 * sw); if (d.move === 3) H = T - H; w[i] = Math.max(0, 1 - Math.abs(h - H) / sw); break; }
       case 4: { const dx = Math.abs(spots[i].x) * tl, R = -sz + q * (tl * 0.5 + 2 * sz); w[i] = Math.max(0, 1 - Math.abs(dx - R) / sz); break; }
       case 5: { const pos = q * (sel.length + sz), dd = pos - rank[i]; w[i] = dd >= 0 ? Math.max(0, 1 - dd / sz) : 0; break; }
       case 6: { st.tw = st.tw || new Array(n).fill(0); if (Math.random() < sz / 100) st.tw[i] = 1; else st.tw[i] *= 0.82; w[i] = st.tw[i]; break; }
@@ -1022,11 +1022,11 @@ function fxWeights(d, p, spots, st) {
     }
   }
   if (d.move === 9 || d.move === 10) {                    // dots: a few cross the orb per run
-    st.dots = st.dots || []; const up = d.move === 10, dt = 1 / 60, speed = 4 / Math.max(0.05, st.dur / 1000);
-    if (st.dots.length < Math.min(sz, 12) && Math.random() < sz / 100 * 3) st.dots.push({ x: Math.random() * tl, y: up ? 0 : 3 + Math.random(), ph: Math.random() * 6 });
-    st.dots = st.dots.filter(o => { o.y += (up ? 1.3 : -1) * speed * dt; o.ph += dt * 2; return up ? o.y < 4 : o.y > 0; });
+    st.dots = st.dots || []; const up = d.move === 10, dt = 1 / 60, speed = T / Math.max(0.05, st.dur / 1000);
+    if (st.dots.length < Math.min(sz, 12) && Math.random() < sz / 100 * 3) st.dots.push({ x: Math.random() * tl, y: up ? 0 : T - 1 + Math.random(), ph: Math.random() * 6 });
+    st.dots = st.dots.filter(o => { o.y += (up ? 1.3 : -1) * speed * dt; o.ph += dt * 2; return up ? o.y < T : o.y > 0; });
     for (const o of st.dots) {
-      const left = up ? (4 - o.y) / 4 : o.y / 4, al = Math.min(1, left * 4), x = o.x + 0.6 * Math.sin(o.ph), lo = Math.floor(o.y), fy = o.y - lo;
+      const left = up ? (T - o.y) / T : o.y / T, al = Math.min(1, left * 4), x = o.x + 0.6 * Math.sin(o.ph), lo = Math.floor(o.y), fy = o.y - lo;
       for (let r = 0; r < 2; r++) {
         const pd = (lo + r) * tl + ((x + tl) % tl), wy = r ? fy : 1 - fy; if (pd < 0 || pd > n - 1.001) continue;
         const i0 = Math.floor(pd), fx = pd - i0;
@@ -1043,7 +1043,7 @@ function fxWeights(d, p, spots, st) {
 const MAP_W = 4, MAP_ROW = 0.6;                              // map units: the cup's way round, and between rings (~2.4 cm)
 function makeMap(onTap) {
   const box = document.createElement('div'); box.className = 'orbmap';
-  const H = 0.45 + 3.5 * MAP_ROW + 0.55;
+  let H = 0.45 + 3.5 * MAP_ROW + 0.55;                           // (taller for the puck's 5 rings: set in build)
   box.innerHTML = `<svg viewBox="-2.3 0 4.6 ${H.toFixed(2)}" role="group" aria-label="Orb map">
     <line x1="0" y1="0.1" x2="0" y2="${(H - 0.4).toFixed(2)}" class="frontline"/><text x="0" y="${(H - 0.12).toFixed(2)}" class="maplabel" text-anchor="middle">front</text>
     <text x="-2.25" y="${(H - 0.12).toFixed(2)}" class="maplabel" text-anchor="start">back</text><text x="2.25" y="${(H - 0.12).toFixed(2)}" class="maplabel" text-anchor="end">back</text>
@@ -1054,10 +1054,13 @@ function makeMap(onTap) {
     const key = [ledCount, rows.n, rows.dir, ...rows.r.slice(0, rows.n)].join(',');
     if (key === m.key) return; m.key = key;                       // (only when the calibration changed)
     g.innerHTML = ''; m.dots = []; m.spots = ledSpots(); m.xy = [];
+    const top = Math.max(3.5, rows.n - 0.5); H = 0.45 + top * MAP_ROW + 0.55; m.top = top;   // the old orb: 4 turns; the puck: 5 rings
+    svg.querySelector('.frontline').setAttribute('y2', (H - 0.4).toFixed(2));
+    svg.querySelectorAll('.maplabel').forEach(t => t.setAttribute('y', (H - 0.12).toFixed(2)));
     const xs = m.spots.map(p => p.x * MAP_W), lo = Math.min(-2.3, ...xs.map(x => x - 0.2)), hi = Math.max(2.3, ...xs.map(x => x + 0.2));
     svg.setAttribute('viewBox', `${lo.toFixed(2)} 0 ${(hi - lo).toFixed(2)} ${H.toFixed(2)}`);
     m.spots.forEach((s, i) => {
-      const cx = s.x * MAP_W, cy = 0.3 + (3.5 - s.y) * MAP_ROW;
+      const cx = s.x * MAP_W, cy = 0.3 + (m.top - s.y) * MAP_ROW;
       const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
       c.setAttribute('cx', cx.toFixed(3)); c.setAttribute('cy', cy.toFixed(3)); c.setAttribute('r', 0.1);
       c.innerHTML = `<title>LED ${i}</title>`; g.appendChild(c); m.dots.push(c); m.xy.push([cx, cy]);
@@ -1181,10 +1184,10 @@ des.innerHTML = `
 const map = makeMap(); des.querySelector('[data-map]').appendChild(map.box);
 CFX_TRIG.forEach(([n, v]) => { const o = document.createElement('option'); o.value = v; o.textContent = n; des.querySelector('#cfxTrig').appendChild(o); });
 CFX_MOVE.forEach(([n, v]) => { const o = document.createElement('option'); o.value = v; o.textContent = n; des.querySelector('#cfxMove').appendChild(o); });
-const PICKS = [['All', () => true], ['None', () => false], ['Swap', (i, s, m) => !m[i]], ['Bottom turn', (i, s) => s.turn === 0, 1], ['Lower', (i, s) => s.turn === 1, 1], ['Upper', (i, s) => s.turn === 2, 1], ['Top turn', (i, s) => s.turn === 3, 1],
+const PICKS = [['All', () => true], ['None', () => false], ['Swap', (i, s, m) => !m[i]], ['Bottom turn', (i, s) => s.turn === 0, 1], ['Lower', (i, s) => s.turn === 1, 1], ['Middle', (i, s) => rows.n >= 5 && s.turn === 2, 1], ['Upper', (i, s) => s.turn === rows.n - 2, 1], ['Top turn', (i, s) => s.turn === rows.n - 1, 1],
   ['Front half', (i, s) => Math.abs(s.x) < 0.25], ['Back half', (i, s) => Math.abs(s.x) >= 0.25], ['Left', (i, s) => s.x < 0], ['Right', (i, s) => s.x > 0]];
 PICKS.forEach(([n, f, add]) => {
-  const b = document.createElement('button'); b.className = 'small'; b.textContent = n;
+  const b = document.createElement('button'); b.className = 'small'; b.textContent = n; if (n === 'Middle') b.dataset.middle = '1';
   b.addEventListener('click', () => {                                   // turns add to what's picked; the rest replace it
     const m = cfxDraft.mask, s = map.spots;
     for (let i = 0; i < ledCount; i++) m[i] = add ? (m[i] || f(i, s[i], m)) : f(i, s[i], m.slice());
@@ -1231,6 +1234,7 @@ function cfxRenderDesigner() {
   if (document.activeElement !== des.querySelector('#cfxName')) des.querySelector('#cfxName').value = d.name;
   des.querySelector('#cfxTrig').value = d.trig; des.querySelector('#cfxMove').value = d.move;
   dEvery.box.hidden = d.trig === 13 || d.trig === 0;
+  des.querySelectorAll('[data-middle]').forEach(b => b.hidden = rows.n < 5);   // (the puck's middle ring)
   des.querySelectorAll('[data-secs] button').forEach(b => b.setAttribute('aria-pressed', String(((d.secs >> +b.dataset.b) & 1) === 1)));
   const mv = CFX_MOVE.find(x => x[1] === d.move); dSize.box.hidden = !mv[2]; if (mv[2]) dSize.setLabel(mv[2]);
   dSize.inp.max = d.move === 9 || d.move === 10 ? 12 : 30; if (d.size > +dSize.inp.max) d.size = +dSize.inp.max;
@@ -2039,6 +2043,7 @@ function onLine(line) {
     case 'rows': rows = { n: +w[1], center: +w[2], dir: +w[3], r: w.slice(4).map(Number) }; break;
     case 'spots': spots = w.slice(1).map(Number); break;
     case 'leds': ledCount = +w[1]; break;
+    case 'turns': turnsN = Math.max(1, +w[1] || 4); break;
     case 'fxd': parseFxd(w, line); break;
     case 'end': {
       gettingAll = false;

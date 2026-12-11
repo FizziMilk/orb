@@ -526,7 +526,8 @@ button.play{flex:none;width:34px;height:28px;padding:0;font-size:.7rem;line-heig
         <button id="logSet" class="small">Set</button>
         <button id="logBurst" class="small">5 s burst</button>
       </div>
-      <p class="muted small">The log goes to the USB Serial Monitor, not to this page.</p>
+      <p class="muted small">The log goes to the USB Serial Monitor. On the puck (P3k or later) you can also record it here over Bluetooth:</p>
+      <div class="numrow"><button id="bleLogGo" class="small">Record log</button><button id="bleLogSave" class="small">Stop and save</button><span class="small mono" id="bleLogN"></span></div>
     </div>
     <div class="card">
       <h2>Copy all presets</h2>
@@ -2016,6 +2017,7 @@ function dvTick(now) {
 let currentHue = 20;
 function updateOrbDot(h, v = 120) { currentHue = h; if (!(link && link.ble)) { document.documentElement.style.removeProperty('--orb'); return; } document.documentElement.style.setProperty('--orb', css(h, 235)); }   // live colour only from a real orb; otherwise the default blue
 function onLine(line) {
+  if (bleLog.on && /^(s,|k,|# )/.test(line)) { bleLog.lines.push(line); if (bleLog.lines.length % 20 === 0) $('bleLogN').textContent = bleLog.lines.length + ' lines'; }
   if (line.startsWith('pi|')) {                          // a preset slot: pi|K|1|name|desc|mode lamphue lampsat|palN pos hue sat ...
     const f = line.split('|'), k = +f[1];
     if (k >= 0 && k < NSLOTS) {
@@ -2096,6 +2098,20 @@ $('pfNext').addEventListener('click', () => pfShow(+$('pfCol').value + 1));
 $('pfCol').addEventListener('change', () => pfShow(+$('pfCol').value));
 $('pfSet').addEventListener('click', () => { const n = ((Math.round(+$('pfCol').value) % 17) + 17) % 17; send('front ' + n); send('save'); send('tool off'); toast('Front set to column ' + n); });
 $('pfStop').addEventListener('click', () => send('tool off'));
+const bleLog = { on: false, lines: [], t0: null };       // log recorded over Bluetooth (puck: blelog 1)
+$('bleLogGo').addEventListener('click', () => {
+  if (!link) { toast('Connect first'); return; }
+  bleLog.on = true; bleLog.lines = []; bleLog.t0 = new Date(); send('blelog 1'); $('bleLogN').textContent = 'recording…';
+});
+$('bleLogSave').addEventListener('click', () => {
+  if (!bleLog.on && !bleLog.lines.length) { toast('Nothing recorded'); return; }
+  bleLog.on = false; if (link) send('blelog 0');
+  const t = bleLog.t0 || new Date(), pad = n => String(n).padStart(2, '0');
+  const name = `puck_log_${t.getFullYear()}-${pad(t.getMonth() + 1)}-${pad(t.getDate())}_${pad(t.getHours())}${pad(t.getMinutes())}.txt`;
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([bleLog.lines.join('\n') + '\n'], { type: 'text/plain' }));
+  a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  $('bleLogN').textContent = bleLog.lines.length + ' lines saved';
+});
 $('updGo').addEventListener('click', () => {
   const a = $('updAdmin').value.trim(); if (!a) { toast('Enter the admin PIN first'); return; }
   send('update ' + a); $('updMsg').textContent = 'Asking the puck to start update mode…';

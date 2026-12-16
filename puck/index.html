@@ -42,6 +42,7 @@ details{margin-bottom:12px}
 summary{font:500 .74rem var(--mono);text-transform:uppercase;letter-spacing:.08em;color:var(--muted);padding:10px 0;cursor:pointer}
 #log{font:400 .72rem/1.35 var(--mono);color:var(--muted);background:var(--panel);padding:10px;height:180px;overflow:auto;white-space:pre-wrap;word-break:break-word;margin-bottom:8px}
 .note{font-size:.84rem;color:var(--muted);margin:0 0 12px}
+#fwBar{height:8px;border:1px solid var(--line);margin:12px 0 4px} #fwFill{height:100%;width:0;background:var(--accent)} a{color:var(--accent)}
 .warn{color:var(--warn)} .bad{color:var(--bad)} .good{color:var(--good)}
 .hide{display:none !important}
 #pinBox{display:flex;gap:8px;margin-bottom:12px} #pinBox input{flex:1}
@@ -87,6 +88,13 @@ summary{font:500 .74rem var(--mono);text-transform:uppercase;letter-spacing:.08e
     <div class="row"><button id="bSave">Save</button><button id="bChanged">What differs from default</button><button id="bReload">Reload</button></div>
     <div id="settings"></div>
   </details>
+  <details><summary>Update firmware</summary>
+    <p class="note">Installs a new firmware file over Bluetooth (about a minute). Get the newest <b>puck.bin</b> from <a href="https://github.com/FizziMilk/orb-puck/releases/latest" target="_blank" rel="noopener">the releases page</a> (signed in to GitHub), then choose it here. Keep this page open and the phone next to the puck. If it fails the puck keeps its old version.</p>
+    <div class="row"><input id="fwFile" type="file" accept=".bin,application/octet-stream" style="flex:3"></div>
+    <div class="row"><input id="fwPin" type="password" placeholder="Admin PIN" autocomplete="off" style="flex:2"><button id="bUpdate">Update</button></div>
+    <div id="fwBar"><div id="fwFill"></div></div>
+    <p class="note" id="fwState"></p>
+  </details>
   <details><summary>Console</summary>
     <div id="log"></div>
     <div class="row"><input id="cmd" type="text" placeholder="command, e.g. stat" autocapitalize="off" autocomplete="off" style="flex:3"><button id="bSend" style="flex:1">Send</button></div>
@@ -95,14 +103,14 @@ summary{font:500 .74rem var(--mono);text-transform:uppercase;letter-spacing:.08e
 </div>
 
 <script>
-const NUS='6e400001-b5a3-f393-e0a9-e50e24dcca9e', RX='6e400002-b5a3-f393-e0a9-e50e24dcca9e', TX='6e400003-b5a3-f393-e0a9-e50e24dcca9e';
-const RANGES={"bright": [0.05, 1.0], "theme": [0.0, 11.0], "lamp": [0.0, 1.0], "lampsolid": [0.0, 1.0], "lamphue": [0.0, 1.0], "lampsat": [0.0, 1.0], "mode": [0.0, 2.0], "musicin": [0.0, 10.0], "musicout": [2.0, 120.0], "swell": [0.0, 1.0], "flow": [0.0, 4.0], "dipdepth": [0.0, 1.0], "dipms": [60.0, 700.0], "diptilt": [0.0, 300.0], "dipsmear": [0.0, 300.0], "dipheat": [0.0, 0.5], "bstyle": [0.0, 4.0], "grow": [0.0, 1.0], "shade": [0.0, 2.0], "probe": [0.0, 3.0], "probeled": [0.0, 96.0], "probecol": [0.0, 5.0], "probew": [0.3, 4.0], "probebg": [0.0, 1.0], "lift": [0.0, 2.0], "lead": [0.0, 80.0], "kickfeel": [0.0, 1.0], "move": [0.0, 3.0], "tempoflow": [0.0, 1.0], "topbg": [0.0, 1.0], "roomgate": [0.0, 20.0], "roomrange": [3.0, 30.0], "loudrange": [3.0, 30.0], "live": [0.0, 2.0], "fill": [0.0, 1.0], "topfrom": [0.0, 1.0], "gate": [-90.0, -20.0], "confon": [0.1, 0.9], "ledma": [100.0, 2000.0], "wbg": [0.3, 1.0], "wbb": [0.3, 1.0], "ledper": [0.0, 1.0], "dither": [0.0, 1.0], "ledglobal": [1.0, 31.0], "front": [0.0, 16.0], "topofs": [-17.0, 17.0], "topdir": [-1.0, 1.0], "offsleep": [0.0, 600.0], "lowsleep": [0.0, 3.6], "log": [0.0, 1.0]}, PALETTES=[["magas", [[32, 53, 169], [53, 137, 255], [148, 217, 255], [243, 252, 255]]], ["red room", [[137, 0, 0], [203, 0, 44], [243, 53, 53], [255, 137, 109]]], ["italo amore", [[255, 66, 118], [255, 178, 66], [255, 90, 159], [255, 231, 178]]], ["horror disco", [[148, 0, 0], [217, 44, 0], [159, 210, 66], [217, 249, 159]]], ["jungle", [[0, 98, 44], [60, 187, 60], [237, 169, 0], [255, 217, 109]]], ["pearl", [[255, 220, 187], [255, 169, 187], [243, 187, 237], [203, 246, 237]]], ["vaporwave", [[148, 0, 231], [231, 66, 203], [255, 144, 66], [255, 195, 90]]], ["fire", [[129, 0, 0], [237, 44, 0], [255, 129, 0], [255, 195, 72]]], ["night sky", [[0, 0, 105], [0, 44, 153], [82, 53, 173], [243, 246, 255]]], ["ultraviolet", [[98, 0, 178], [169, 0, 237], [224, 66, 237], [255, 159, 224]]], ["aurora", [[0, 203, 90], [0, 178, 203], [187, 66, 237], [255, 148, 210]]], ["candy cane", [[243, 0, 0], [255, 237, 220], [217, 124, 124], [255, 243, 231]]]];
+const NUS='6e400001-b5a3-f393-e0a9-e50e24dcca9e', RX='6e400002-b5a3-f393-e0a9-e50e24dcca9e', TX='6e400003-b5a3-f393-e0a9-e50e24dcca9e', OTA='6e400004-b5a3-f393-e0a9-e50e24dcca9e';
+const RANGES={"bright": [0.05, 1.0], "theme": [0.0, 11.0], "lamp": [0.0, 1.0], "lampsolid": [0.0, 1.0], "lamphue": [0.0, 1.0], "lampsat": [0.0, 1.0], "mode": [0.0, 2.0], "musicin": [0.0, 10.0], "musicout": [2.0, 120.0], "swell": [0.0, 1.0], "flow": [0.0, 4.0], "dipdepth": [0.0, 1.0], "dipms": [60.0, 700.0], "diptilt": [0.0, 300.0], "dipsmear": [0.0, 300.0], "dipheat": [0.0, 0.5], "bstyle": [0.0, 4.0], "grow": [0.0, 1.0], "shade": [0.0, 2.0], "probe": [0.0, 3.0], "probeled": [0.0, 96.0], "probecol": [0.0, 5.0], "probew": [0.3, 4.0], "probebg": [0.0, 1.0], "lift": [0.0, 2.0], "lead": [0.0, 80.0], "kickfeel": [0.0, 1.0], "move": [0.0, 3.0], "tempoflow": [0.0, 1.0], "topbg": [0.0, 1.0], "roomgate": [0.0, 20.0], "roomrange": [3.0, 30.0], "loudrange": [3.0, 30.0], "live": [0.0, 2.0], "fill": [0.0, 1.0], "topfrom": [0.0, 1.0], "gate": [-90.0, -20.0], "confon": [0.1, 0.9], "ledma": [100.0, 2000.0], "wbg": [0.3, 1.0], "wbb": [0.3, 1.0], "ledper": [0.0, 1.0], "dither": [0.0, 1.0], "ledglobal": [1.0, 31.0], "front": [0.0, 16.0], "topofs": [-17.0, 17.0], "topdir": [-1.0, 1.0], "offsleep": [0.0, 600.0], "lowsleep": [0.0, 3.6], "log": [0.0, 1.0]}, PALETTES=[["magas", [[31, 52, 168], [52, 136, 255], [148, 217, 255], [243, 251, 255]]], ["red room", [[136, 0, 0], [202, 0, 43], [243, 52, 52], [255, 136, 108]]], ["italo amore", [[255, 65, 117], [255, 177, 65], [255, 90, 158], [255, 230, 177]]], ["horror disco", [[148, 0, 0], [217, 43, 0], [158, 210, 65], [217, 249, 158]]], ["jungle", [[0, 97, 43], [59, 186, 59], [237, 168, 0], [255, 217, 108]]], ["pearl", [[255, 220, 186], [255, 168, 186], [243, 186, 237], [202, 246, 237]]], ["vaporwave", [[148, 0, 230], [230, 65, 202], [255, 143, 65], [255, 194, 90]]], ["fire", [[128, 0, 0], [237, 43, 0], [255, 128, 0], [255, 194, 71]]], ["night sky", [[0, 0, 104], [0, 43, 152], [81, 52, 172], [243, 246, 255]]], ["ultraviolet", [[97, 0, 177], [168, 0, 237], [224, 65, 237], [255, 158, 224]]], ["aurora", [[0, 202, 90], [0, 177, 202], [186, 65, 237], [255, 148, 210]]], ["candy cane", [[243, 0, 0], [255, 237, 220], [217, 123, 123], [255, 243, 230]]]];
 const $=id=>document.getElementById(id);
 let dev=null, rx=null, authed=false, S={}, help={}, order=[], collecting=null, statTimer=null, writing=Promise.resolve(), saveTimer=null;
 
 function log(t,cls){ const el=$('log'); el.textContent+=t+'\n'; if(el.textContent.length>20000) el.textContent=el.textContent.slice(-15000); el.scrollTop=el.scrollHeight; }
 function state(t,cls){ const el=$('connState'); el.textContent=t; el.className='note '+(cls||''); }
-function send(line){ if(!rx) return Promise.resolve(); if(!/^pin /.test(line)) log('> '+line);
+function send(line){ if(!rx) return Promise.resolve(); if(!/^(pin|otabegin) /.test(line)) log('> '+line);
   const data=new TextEncoder().encode(line+'\n');
   writing=writing.then(async()=>{ for(let i=0;i<data.length;i+=100){ const part=data.slice(i,i+100); try{ await rx.writeValueWithoutResponse(part); }catch(e){ await rx.writeValue(part); } } }).catch(e=>log('! '+e.message));
   return writing; }
@@ -113,7 +121,7 @@ async function connect(known){
     dev = known || await navigator.bluetooth.requestDevice({filters:[{namePrefix:'Orb'}], optionalServices:[NUS]});
     state('Connecting…'); dev.addEventListener('gattserverdisconnected', onGone);
     const srv=await dev.gatt.connect(), svc=await srv.getPrimaryService(NUS);
-    rx=await svc.getCharacteristic(RX); const tx=await svc.getCharacteristic(TX);
+    rx=await svc.getCharacteristic(RX); const tx=await svc.getCharacteristic(TX); try{ otaCh=await svc.getCharacteristic(OTA); }catch(e){ otaCh=null; }
     let buf=''; const dec=new TextDecoder();
     tx.addEventListener('characteristicvaluechanged', e=>{ buf+=dec.decode(e.target.value,{stream:true}); let i; while((i=buf.indexOf('\n'))>=0){ onLine(buf.slice(0,i).replace(/\r$/,'')); buf=buf.slice(i+1); } });
     await tx.startNotifications();
@@ -123,12 +131,13 @@ async function connect(known){
   }catch(e){ if(e.name!=='NotFoundError') state('Could not connect: '+e.message,'bad'); }
 }
 function askPin(msg){ state(msg,'warn'); $('pinBox').classList.remove('hide'); $('pin').focus(); }
-function onGone(){ rx=null; authed=false; clearInterval(statTimer); $('main').classList.add('hide'); $('btnConn').textContent='Connect'; $('ver').textContent=''; state('Disconnected. Tap Connect to reconnect.','warn'); }
+function onGone(){ if(up){ up.gone=true; up.wake(); } rx=null; authed=false; clearInterval(statTimer); $('main').classList.add('hide'); $('btnConn').textContent='Connect'; $('ver').textContent=''; state('Disconnected. Tap Connect to reconnect.','warn'); }
 
 function onLine(l){
   if(l==='pin ok'){ authed=true; $('pinBox').classList.add('hide'); state('Connected.','good'); return; }
   if(l==='pin wrong'){ localStorage.removeItem('puckPin'); askPin('Wrong PIN. Try again.'); return; }
   log(l);
+  if(up && l.startsWith('ota ')){ if(l.startsWith('ota ready')) up.ready=true; else if(l.startsWith('ota ack ')) up.acked=parseInt(l.slice(8)); else if(l.startsWith('ota ok')) up.ok=true; else if(l.startsWith('ota fail')) up.fail=l.includes('otabegin')?'wrong admin PIN':l.slice(9); up.wake(); return; }
   if(l.startsWith('hello puck ')){ $('ver').textContent=l.slice(11); $('main').classList.remove('hide'); loadAll(); return; }
   if(collecting){ if(l==='end'){ const c=collecting; collecting=null; buildSettings(c); return; } const m=l.match(/^(\w+) (-?[\d.]+)\s*(?:\((.*)\))?$/); if(m){ collecting.push(m[1]); S[m[1]]=parseFloat(m[2]); if(m[3]) help[m[1]]=m[3]; } return; }
   if(l.startsWith('stat ')) return onStat(l);
@@ -137,7 +146,7 @@ function onLine(l){
   m=l.match(/^remote: alternate (\d)/); if(m){ S.move=+m[1]; reflect('move'); return; }
   if(l==='remote: lamp on'){ S.lamp=1; reflect('lamp'); } if(l==='remote: lamp off'){ S.lamp=0; reflect('lamp'); }
 }
-function loadAll(){ collecting=[]; send('get'); clearInterval(statTimer); statTimer=setInterval(()=>{ if(authed && !document.hidden && !collecting) send('stat'); },4000); setTimeout(()=>send('stat'),600); }
+function loadAll(){ collecting=[]; send('get'); clearInterval(statTimer); statTimer=setInterval(()=>{ if(authed && !document.hidden && !collecting && !up) send('stat'); },4000); setTimeout(()=>send('stat'),600); }
 function onStat(l){
   const g=(re)=>{ const m=l.match(re); return m?m[1]:'-'; };
   $('sMode').textContent=g(/mode (\w+)/); $('sBpm').textContent=g(/beat ([^,]+)/); $('sMa').textContent=g(/LEDs ([^,]+)/);
@@ -166,6 +175,55 @@ function reflect(k,skipSlider){
   if(k==='theme'||k==='lamp'){ [...$('themes').children].forEach((b,i)=>b.classList.toggle('on', i===Math.round(S.theme) && !(S.lamp>0.5))); $('variantBox').classList.toggle('hide', Math.round(S.theme)!==9); }
   if(k==='move'){ for(const b of $('variants').children) b.classList.toggle('on', +b.dataset.v===Math.round(S.move)); }
 }
+
+// ---- firmware update over Bluetooth: "otabegin ADMINPIN SIZE MD5", then numbered pieces on the OTA characteristic ----
+let otaCh=null, up=null;
+function md5(bytes){ // RFC 1321, returns hex
+  const K=new Int32Array(64), R=[7,12,17,22,5,9,14,20,4,11,16,23,6,10,15,21]; for(let i=0;i<64;i++) K[i]=Math.floor(Math.abs(Math.sin(i+1))*4294967296)|0;
+  const n=bytes.length, len=((n+8>>>6)+1)*64, m=new Uint8Array(len); m.set(bytes); m[n]=0x80;
+  const dv=new DataView(m.buffer); dv.setUint32(len-8,(n*8)>>>0,true); dv.setUint32(len-4,Math.floor(n/536870912),true);
+  let a=0x67452301,b=0xefcdab89|0,c=0x98badcfe|0,d=0x10325476;
+  for(let o=0;o<len;o+=64){ let A=a,B=b,C=c,D=d;
+    for(let i=0;i<64;i++){ let f,g; const q=i>>4;
+      if(q===0){ f=(B&C)|(~B&D); g=i; } else if(q===1){ f=(D&B)|(~D&C); g=(5*i+1)&15; } else if(q===2){ f=B^C^D; g=(3*i+5)&15; } else { f=C^(B|~D); g=(7*i)&15; }
+      const x=(A+f+K[i]+dv.getInt32(o+g*4,true))|0, r=R[q*4+(i&3)]; A=D; D=C; C=B; B=(B+((x<<r)|(x>>>(32-r))))|0; }
+    a=(a+A)|0; b=(b+B)|0; c=(c+C)|0; d=(d+D)|0; }
+  const out=new DataView(new ArrayBuffer(16)); [a,b,c,d].forEach((v,i)=>out.setInt32(i*4,v,true));
+  return [...new Uint8Array(out.buffer)].map(v=>v.toString(16).padStart(2,'0')).join('');
+}
+function fwSay(t,cls){ const el=$('fwState'); el.textContent=t; el.className='note '+(cls||''); }
+async function runUpdate(){
+  if(up) return; const f=$('fwFile').files[0], pin=$('fwPin').value.trim();
+  if(!rx||!authed) return fwSay('Connect to the puck first.','warn');
+  if(!otaCh) return fwSay('This puck firmware has no Bluetooth update.','bad');
+  if(!f) return fwSay('Choose the puck.bin file first.','warn');
+  if(!pin) return fwSay('Type the admin PIN.','warn');
+  const data=new Uint8Array(await f.arrayBuffer());
+  if(data.length<100000||data.length>3300000||data[0]!==0xE9) return fwSay('That does not look like a puck firmware file.','bad');
+  let lock=null; try{ lock=await navigator.wakeLock.request('screen'); }catch(e){}
+  up={ready:false,acked:0,ok:false,fail:'',gone:false,wake(){ if(this.w){ const w=this.w; this.w=null; w(); } }};
+  const wait=ms=>new Promise(r=>{ up.w=r; setTimeout(r,ms); });
+  const PIECE=180, WINDOW=8192, t0=Date.now(); $('bUpdate').disabled=true; $('fwFill').style.width='0';
+  try{
+    fwSay('Asking the puck to start…'); await send('otabegin '+pin+' '+data.length+' '+md5(data)); $('fwPin').value='';
+    for(let i=0;i<100 && !up.ready && !up.fail && !up.gone;i++) await wait(100);
+    if(!up.ready) throw new Error(up.fail||'the puck did not answer (wrong admin PIN?)');
+    let sent=0, seq=0, quiet=0;
+    while(sent<data.length){
+      if(up.fail||up.gone) break;
+      if(sent-up.acked>=WINDOW){ const a=up.acked; await wait(500); quiet=up.acked===a?quiet+1:0; if(quiet>=20){ up.fail='no answer from the puck for 10 s'; break; } continue; }
+      const part=data.subarray(sent,sent+PIECE), pkt=new Uint8Array(part.length+2); pkt[0]=seq&255; pkt[1]=seq>>8; pkt.set(part,2);
+      await otaCh.writeValueWithoutResponse(pkt); sent+=part.length; seq=(seq+1)&65535;
+      $('fwFill').style.width=(100*up.acked/data.length).toFixed(1)+'%';
+      fwSay('Sending: '+Math.round(up.acked/1024)+' of '+Math.round(data.length/1024)+' KB, '+Math.round((Date.now()-t0)/1000)+' s');
+    }
+    for(let i=0;i<60 && !up.ok && !up.fail && !up.gone;i++) await wait(500);
+    if(up.fail) throw new Error(up.fail);
+    if(up.ok||(up.gone && up.acked>=data.length)){ $('fwFill').style.width='100%'; fwSay('Installed. The puck is restarting: wait about 20 seconds, then tap Connect.','good'); }
+    else throw new Error(up.gone?'the connection dropped at '+Math.round(up.acked/1024)+' KB':'the puck did not confirm');
+  }catch(e){ fwSay('Update failed: '+e.message+'. The puck keeps its old version.','bad'); }
+  up=null; $('bUpdate').disabled=false; if(lock) try{ lock.release(); }catch(e){}
+}
 function saveSoon(){ clearTimeout(saveTimer); saveTimer=setTimeout(()=>send('save'),2500); }
 
 // theme buttons (the same as the remote's colour buttons: remote button number = 8 + row*4 + column)
@@ -184,6 +242,7 @@ $('bSend').onclick=()=>{ const v=$('cmd').value.trim(); if(v){ send(v); $('cmd')
 $('btnPin').onclick=()=>{ const v=$('pin').value.trim(); if(!v) return; localStorage.setItem('puckPin',v); $('pin').value=''; state('Checking PIN…'); send('pin '+v); }; $('pin').addEventListener('keydown',e=>{ if(e.key==='Enter') $('btnPin').click(); });
 $('btnConn').onclick=()=>{ if(dev && dev.gatt.connected) dev.gatt.disconnect(); else connect(); };
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden && authed) send('stat'); });
+$('bUpdate').onclick=runUpdate;
 </script>
 </body>
 </html>

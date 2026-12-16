@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1e2226">
+<title>Orb Puck</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@600&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500&display=swap">
+<style>
+:root{--bg:#1e2226;--panel:#262b30;--line:#363c42;--fg:#eef1f3;--muted:#9aa3ab;--accent:#7fd1ff;--good:#6fcf97;--warn:#f2b25c;--bad:#ef6a6a;
+  --display:"Space Grotesk",sans-serif;--mono:"IBM Plex Mono",ui-monospace,monospace;--sans:"IBM Plex Sans",system-ui,sans-serif}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--fg);font:400 15px/1.4 var(--sans);-webkit-tap-highlight-color:transparent}
+body{padding:0 14px calc(28px + env(safe-area-inset-bottom));max-width:560px;margin:0 auto}
+header{position:sticky;top:0;z-index:5;background:var(--bg);padding:14px 0 10px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:12px}
+h1{font:600 1.05rem/1 var(--display);letter-spacing:.18em;text-transform:uppercase;margin:0;flex:1}
+h1 small{font:400 .68rem var(--mono);letter-spacing:.06em;color:var(--muted);margin-left:8px;text-transform:none}
+button{font:500 .8rem/1 var(--mono);color:var(--fg);background:transparent;border:1px solid var(--line);padding:11px 12px;cursor:pointer;border-radius:0;min-height:42px}
+button:active{background:var(--panel)}
+button.primary{background:var(--fg);color:#111;border-color:var(--fg);border-radius:999px;padding:10px 18px}
+button.on{border-color:var(--accent);color:var(--accent)}
+button:disabled{opacity:.4}
+section{padding:16px 0 4px;border-bottom:1px solid var(--line)}
+h2{font:500 .72rem/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin:0 0 10px}
+.stat{display:grid;grid-template-columns:1fr 1fr;gap:6px 14px;font:500 .74rem/1.3 var(--mono);text-transform:uppercase;letter-spacing:.06em;color:var(--muted);padding-bottom:12px}
+.stat b{color:var(--fg);font-weight:500;text-transform:none;letter-spacing:0}
+.stat .wide{grid-column:1/-1}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.row>button{flex:1 1 0;min-width:0}
+.themes{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+.themes button{padding:0;display:flex;flex-direction:column;align-items:stretch;text-align:left;min-height:64px}
+.themes .sw{height:26px}
+.themes .nm{padding:9px 8px;font:500 .72rem/1.1 var(--mono)}
+.themes button.on{outline:2px solid var(--accent);outline-offset:-2px}
+label.sl{display:block;margin-bottom:14px}
+label.sl .top{display:flex;justify-content:space-between;font:500 .74rem var(--mono);text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+label.sl .top b{color:var(--fg);font-weight:500}
+label.sl .help{font-size:.8rem;color:var(--muted);margin-top:2px}
+input[type=range]{width:100%;accent-color:var(--accent);height:34px;margin:0}
+input[type=text],input[type=password],input[type=number]{width:100%;background:var(--panel);border:1px solid var(--line);color:var(--fg);font:400 .85rem var(--mono);padding:11px}
+details{margin-bottom:12px}
+summary{font:500 .74rem var(--mono);text-transform:uppercase;letter-spacing:.08em;color:var(--muted);padding:10px 0;cursor:pointer}
+#log{font:400 .72rem/1.35 var(--mono);color:var(--muted);background:var(--panel);padding:10px;height:180px;overflow:auto;white-space:pre-wrap;word-break:break-word;margin-bottom:8px}
+.note{font-size:.84rem;color:var(--muted);margin:0 0 12px}
+.warn{color:var(--warn)} .bad{color:var(--bad)} .good{color:var(--good)}
+.hide{display:none !important}
+#pinBox{display:flex;gap:8px;margin-bottom:12px} #pinBox input{flex:1}
+</style>
+</head>
+<body>
+<header><h1>Orb Puck<small id="ver"></small></h1><button class="primary" id="btnConn">Connect</button></header>
+
+<section id="secHello">
+  <p class="note" id="connState">Not connected. Use Chrome on Android or a laptop, with Bluetooth on. Only one device can be connected to the puck at a time.</p>
+  <div id="pinBox" class="hide"><input id="pin" type="password" inputmode="numeric" placeholder="Bluetooth PIN" autocomplete="off"><button id="btnPin">OK</button></div>
+</section>
+
+<div id="main" class="hide">
+<section>
+  <div class="stat">
+    <span>Mode <b id="sMode">-</b></span><span>Tempo <b id="sBpm">-</b></span>
+    <span>Battery <b id="sBatt">-</b></span><span>LEDs <b id="sMa">-</b></span>
+    <span class="wide">Last start <b id="sStart">-</b></span>
+  </div>
+  <div class="row"><button id="bOn">On</button><button id="bOff">Off</button><button id="bSleep">Sleep</button></div>
+</section>
+
+<section>
+  <h2>Brightness</h2>
+  <label class="sl"><div class="top"><span>Level</span><b id="vBright">-</b></div><input type="range" id="bright" min="0.05" max="1" step="0.01"></label>
+  <h2>Mode</h2>
+  <div class="row" id="modes"><button data-m="0">Automatic</button><button data-m="1">Room</button><button data-m="2">Music</button><button data-m="lamp">Lamp</button></div>
+</section>
+
+<section>
+  <h2>Theme</h2>
+  <div class="themes" id="themes"></div>
+  <div id="variantBox" class="hide"><h2>Ultraviolet variant</h2>
+  <div class="row" id="variants"><button data-v="0">Automatic</button><button data-v="1">Spins</button><button data-v="2">Minion</button><button data-v="3">Sim mist</button></div></div>
+  <h2>One-shot effects</h2>
+  <div class="row"><button data-btn="11">Flash</button><button data-btn="15">Strobe</button><button data-btn="19">Fade</button></div>
+</section>
+
+<section>
+  <details><summary>All settings</summary>
+    <p class="note">Changes apply at once. They are kept after a restart only when you press Save.</p>
+    <div class="row"><button id="bSave">Save</button><button id="bChanged">What differs from default</button><button id="bReload">Reload</button></div>
+    <div id="settings"></div>
+  </details>
+  <details><summary>Console</summary>
+    <div id="log"></div>
+    <div class="row"><input id="cmd" type="text" placeholder="command, e.g. stat" autocapitalize="off" autocomplete="off" style="flex:3"><button id="bSend" style="flex:1">Send</button></div>
+  </details>
+</section>
+</div>
+
+<script>
+const NUS='6e400001-b5a3-f393-e0a9-e50e24dcca9e', RX='6e400002-b5a3-f393-e0a9-e50e24dcca9e', TX='6e400003-b5a3-f393-e0a9-e50e24dcca9e';
+const RANGES={"bright": [0.05, 1.0], "theme": [0.0, 11.0], "lamp": [0.0, 1.0], "lampsolid": [0.0, 1.0], "lamphue": [0.0, 1.0], "lampsat": [0.0, 1.0], "mode": [0.0, 2.0], "musicin": [0.0, 10.0], "musicout": [2.0, 120.0], "swell": [0.0, 1.0], "flow": [0.0, 4.0], "dipdepth": [0.0, 1.0], "dipms": [60.0, 700.0], "diptilt": [0.0, 300.0], "dipsmear": [0.0, 300.0], "dipheat": [0.0, 0.5], "bstyle": [0.0, 4.0], "grow": [0.0, 1.0], "shade": [0.0, 2.0], "probe": [0.0, 3.0], "probeled": [0.0, 96.0], "probecol": [0.0, 5.0], "probew": [0.3, 4.0], "probebg": [0.0, 1.0], "lift": [0.0, 2.0], "lead": [0.0, 80.0], "kickfeel": [0.0, 1.0], "move": [0.0, 3.0], "tempoflow": [0.0, 1.0], "topbg": [0.0, 1.0], "roomgate": [0.0, 20.0], "roomrange": [3.0, 30.0], "loudrange": [3.0, 30.0], "live": [0.0, 2.0], "fill": [0.0, 1.0], "topfrom": [0.0, 1.0], "gate": [-90.0, -20.0], "confon": [0.1, 0.9], "ledma": [100.0, 2000.0], "wbg": [0.3, 1.0], "wbb": [0.3, 1.0], "ledper": [0.0, 1.0], "dither": [0.0, 1.0], "ledglobal": [1.0, 31.0], "front": [0.0, 16.0], "topofs": [-17.0, 17.0], "topdir": [-1.0, 1.0], "offsleep": [0.0, 600.0], "lowsleep": [0.0, 3.6], "log": [0.0, 1.0]}, PALETTES=[["magas", [[32, 53, 169], [53, 137, 255], [148, 217, 255], [243, 252, 255]]], ["red room", [[137, 0, 0], [203, 0, 44], [243, 53, 53], [255, 137, 109]]], ["italo amore", [[255, 66, 118], [255, 178, 66], [255, 90, 159], [255, 231, 178]]], ["horror disco", [[148, 0, 0], [217, 44, 0], [159, 210, 66], [217, 249, 159]]], ["jungle", [[0, 98, 44], [60, 187, 60], [237, 169, 0], [255, 217, 109]]], ["pearl", [[255, 220, 187], [255, 169, 187], [243, 187, 237], [203, 246, 237]]], ["vaporwave", [[148, 0, 231], [231, 66, 203], [255, 144, 66], [255, 195, 90]]], ["fire", [[129, 0, 0], [237, 44, 0], [255, 129, 0], [255, 195, 72]]], ["night sky", [[0, 0, 105], [0, 44, 153], [82, 53, 173], [243, 246, 255]]], ["ultraviolet", [[98, 0, 178], [169, 0, 237], [224, 66, 237], [255, 159, 224]]], ["aurora", [[0, 203, 90], [0, 178, 203], [187, 66, 237], [255, 148, 210]]], ["candy cane", [[243, 0, 0], [255, 237, 220], [217, 124, 124], [255, 243, 231]]]];
+const $=id=>document.getElementById(id);
+let dev=null, rx=null, authed=false, S={}, help={}, order=[], collecting=null, statTimer=null, writing=Promise.resolve(), saveTimer=null;
+
+function log(t,cls){ const el=$('log'); el.textContent+=t+'\n'; if(el.textContent.length>20000) el.textContent=el.textContent.slice(-15000); el.scrollTop=el.scrollHeight; }
+function state(t,cls){ const el=$('connState'); el.textContent=t; el.className='note '+(cls||''); }
+function send(line){ if(!rx) return Promise.resolve(); if(!/^pin /.test(line)) log('> '+line);
+  const data=new TextEncoder().encode(line+'\n');
+  writing=writing.then(async()=>{ for(let i=0;i<data.length;i+=100){ const part=data.slice(i,i+100); try{ await rx.writeValueWithoutResponse(part); }catch(e){ await rx.writeValue(part); } } }).catch(e=>log('! '+e.message));
+  return writing; }
+
+async function connect(known){
+  if(!navigator.bluetooth){ state('This browser has no Web Bluetooth. Use Chrome on Android, or Chrome or Edge on a laptop.','bad'); return; }
+  try{
+    dev = known || await navigator.bluetooth.requestDevice({filters:[{namePrefix:'Orb'}], optionalServices:[NUS]});
+    state('Connecting…'); dev.addEventListener('gattserverdisconnected', onGone);
+    const srv=await dev.gatt.connect(), svc=await srv.getPrimaryService(NUS);
+    rx=await svc.getCharacteristic(RX); const tx=await svc.getCharacteristic(TX);
+    let buf=''; const dec=new TextDecoder();
+    tx.addEventListener('characteristicvaluechanged', e=>{ buf+=dec.decode(e.target.value,{stream:true}); let i; while((i=buf.indexOf('\n'))>=0){ onLine(buf.slice(0,i).replace(/\r$/,'')); buf=buf.slice(i+1); } });
+    await tx.startNotifications();
+    $('btnConn').textContent='Disconnect'; authed=false;
+    const pin=localStorage.getItem('puckPin');
+    if(pin) { state('Checking PIN…'); send('pin '+pin); } else askPin('Enter the puck\'s Bluetooth PIN.');
+  }catch(e){ if(e.name!=='NotFoundError') state('Could not connect: '+e.message,'bad'); }
+}
+function askPin(msg){ state(msg,'warn'); $('pinBox').classList.remove('hide'); $('pin').focus(); }
+function onGone(){ rx=null; authed=false; clearInterval(statTimer); $('main').classList.add('hide'); $('btnConn').textContent='Connect'; $('ver').textContent=''; state('Disconnected. Tap Connect to reconnect.','warn'); }
+
+function onLine(l){
+  if(l==='pin ok'){ authed=true; $('pinBox').classList.add('hide'); state('Connected.','good'); return; }
+  if(l==='pin wrong'){ localStorage.removeItem('puckPin'); askPin('Wrong PIN. Try again.'); return; }
+  log(l);
+  if(l.startsWith('hello puck ')){ $('ver').textContent=l.slice(11); $('main').classList.remove('hide'); loadAll(); return; }
+  if(collecting){ if(l==='end'){ const c=collecting; collecting=null; buildSettings(c); return; } const m=l.match(/^(\w+) (-?[\d.]+)\s*(?:\((.*)\))?$/); if(m){ collecting.push(m[1]); S[m[1]]=parseFloat(m[2]); if(m[3]) help[m[1]]=m[3]; } return; }
+  if(l.startsWith('stat ')) return onStat(l);
+  let m=l.match(/^(\w+) (-?[\d.]+)$/); if(m && (m[1] in S)){ S[m[1]]=parseFloat(m[2]); reflect(m[1]); return; }
+  m=l.match(/^theme (.+)$/); if(m){ const i=PALETTES.findIndex(p=>p[0]===m[1]); if(i>=0){ S.theme=i; S.lamp=0; S.move=0; reflectAll(); } return; }
+  m=l.match(/^remote: alternate (\d)/); if(m){ S.move=+m[1]; reflect('move'); return; }
+  if(l==='remote: lamp on'){ S.lamp=1; reflect('lamp'); } if(l==='remote: lamp off'){ S.lamp=0; reflect('lamp'); }
+}
+function loadAll(){ collecting=[]; send('get'); clearInterval(statTimer); statTimer=setInterval(()=>{ if(authed && !document.hidden && !collecting) send('stat'); },4000); setTimeout(()=>send('stat'),600); }
+function onStat(l){
+  const g=(re)=>{ const m=l.match(re); return m?m[1]:'-'; };
+  $('sMode').textContent=g(/mode (\w+)/); $('sBpm').textContent=g(/beat ([^,]+)/); $('sMa').textContent=g(/LEDs ([^,]+)/);
+  const b=g(/batt ([^,]+)/); $('sBatt').textContent=b; const v=parseFloat(b); $('sBatt').className=v&&v<3.5?'bad':v&&v<3.7?'warn':'';
+  const st=g(/last start: (.+)$/); $('sStart').textContent=st; $('sStart').className=/CRASH|POWER/.test(st)?'bad':'';
+  const th=g(/theme ([^,]+)/), i=PALETTES.findIndex(p=>p[0]===th); if(i>=0 && S.theme!==i){ S.theme=i; reflect('theme'); }
+}
+function fmt(k,v){ const r=RANGES[k]; if(!r) return String(v); const span=r[1]-r[0]; return span>=20?v.toFixed(0):span>=3?v.toFixed(1):v.toFixed(2); }
+function buildSettings(keys){
+  order=keys; const box=$('settings'); box.innerHTML='';
+  for(const k of keys){ const r=RANGES[k]||[Math.min(0,S[k]),Math.max(1,S[k]*2)], span=r[1]-r[0], step=span>=20?1:span>=3?0.1:0.01;
+    const lab=document.createElement('label'); lab.className='sl';
+    lab.innerHTML='<div class="top"><span>'+k+'</span><b id="v_'+k+'"></b></div><input type="range" id="s_'+k+'" min="'+r[0]+'" max="'+r[1]+'" step="'+step+'"><div class="help"></div>';
+    lab.querySelector('.help').textContent=help[k]||''; box.appendChild(lab);
+    const inp=lab.querySelector('input'); let t=null;
+    inp.addEventListener('input',()=>{ S[k]=parseFloat(inp.value); $('v_'+k).textContent=fmt(k,S[k]); clearTimeout(t); t=setTimeout(()=>{ send(k+' '+inp.value); reflect(k,true); },120); });
+  }
+  reflectAll();
+}
+function reflectAll(){ for(const k of order) reflect(k); reflect('theme'); }
+function reflect(k,skipSlider){
+  const v=S[k]; if(v===undefined) return;
+  const s=$('s_'+k); if(s && !skipSlider) s.value=v; const o=$('v_'+k); if(o) o.textContent=fmt(k,v);
+  if(k==='bright'){ $('bright').value=v; $('vBright').textContent=Math.round(v*100)+'%'; }
+  if(k==='mode'||k==='lamp'){ for(const b of $('modes').children) b.classList.toggle('on', b.dataset.m==='lamp' ? S.lamp>0.5 : (S.lamp<0.5 && +b.dataset.m===Math.round(S.mode))); }
+  if(k==='theme'||k==='lamp'){ [...$('themes').children].forEach((b,i)=>b.classList.toggle('on', i===Math.round(S.theme) && !(S.lamp>0.5))); $('variantBox').classList.toggle('hide', Math.round(S.theme)!==9); }
+  if(k==='move'){ for(const b of $('variants').children) b.classList.toggle('on', +b.dataset.v===Math.round(S.move)); }
+}
+function saveSoon(){ clearTimeout(saveTimer); saveTimer=setTimeout(()=>send('save'),2500); }
+
+// theme buttons (the same as the remote's colour buttons: remote button number = 8 + row*4 + column)
+PALETTES.forEach((p,i)=>{ const b=document.createElement('button'), c=p[1].map(x=>'rgb('+x.join(',')+')');
+  b.innerHTML='<div class="sw" style="background:linear-gradient(90deg,'+c.join(',')+')"></div><div class="nm"></div>'; b.querySelector('.nm').textContent=p[0];
+  b.onclick=()=>{ if(Math.round(S.theme)===i && !(S.lamp>0.5)){ send('btn '+(8+Math.floor(i/3)*4+i%3)); } else { send('theme '+i); send('lamp 0'); send('move 0'); S.theme=i; S.lamp=0; S.move=0; reflectAll(); saveSoon(); } };
+  $('themes').appendChild(b); });
+for(const b of $('modes').children) b.onclick=()=>{ if(b.dataset.m==='lamp'){ S.lamp=S.lamp>0.5?0:1; send('lamp '+S.lamp); } else { S.mode=+b.dataset.m; S.lamp=0; send('lamp 0'); send('mode '+S.mode); } reflect('mode'); reflect('theme'); saveSoon(); };
+for(const b of $('variants').children) b.onclick=()=>{ S.move=+b.dataset.v; send('move '+S.move); reflect('move'); };
+document.querySelectorAll('[data-btn]').forEach(b=>b.onclick=()=>send('btn '+b.dataset.btn));
+{ let t=null; $('bright').addEventListener('input',()=>{ S.bright=parseFloat($('bright').value); $('vBright').textContent=Math.round(S.bright*100)+'%'; clearTimeout(t); t=setTimeout(()=>{ send('bright '+S.bright); reflect('bright'); saveSoon(); },120); }); }
+$('bOn').onclick=()=>send('on'); $('bOff').onclick=()=>send('off');
+$('bSleep').onclick=()=>{ if(confirm('Put the puck into full sleep? Wake it by holding a remote button for 1 to 2 seconds.')) send('sleep'); };
+$('bSave').onclick=()=>send('save'); $('bChanged').onclick=()=>{ send('changed'); document.querySelectorAll('details')[1].open=true; }; $('bReload').onclick=loadAll;
+$('bSend').onclick=()=>{ const v=$('cmd').value.trim(); if(v){ send(v); $('cmd').value=''; } }; $('cmd').addEventListener('keydown',e=>{ if(e.key==='Enter') $('bSend').click(); });
+$('btnPin').onclick=()=>{ const v=$('pin').value.trim(); if(!v) return; localStorage.setItem('puckPin',v); $('pin').value=''; state('Checking PIN…'); send('pin '+v); }; $('pin').addEventListener('keydown',e=>{ if(e.key==='Enter') $('btnPin').click(); });
+$('btnConn').onclick=()=>{ if(dev && dev.gatt.connected) dev.gatt.disconnect(); else connect(); };
+document.addEventListener('visibilitychange',()=>{ if(!document.hidden && authed) send('stat'); });
+</script>
+</body>
+</html>

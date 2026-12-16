@@ -95,6 +95,7 @@ summary{font:500 .74rem var(--mono);text-transform:uppercase;letter-spacing:.08e
   </details>
   <details><summary>Update firmware</summary>
     <p class="note">Installs a new firmware file over Bluetooth (about a minute). Get the newest <b>puck.bin</b> from <a href="https://github.com/FizziMilk/orb-puck/releases/latest" target="_blank" rel="noopener">the releases page</a> (signed in to GitHub), then choose it here. Keep this page open and the phone next to the puck. If it fails the puck keeps its old version.</p>
+    <p class="note hide" id="fwOnline"></p>
     <div class="row"><input id="fwFile" type="file" accept=".bin,application/octet-stream" style="flex:3"></div>
     <div class="row"><input id="fwPin" type="password" placeholder="Admin PIN" autocomplete="off" style="flex:2"><button id="bUpdate">Update</button></div>
     <div id="fwBar"><div id="fwFill"></div></div>
@@ -152,7 +153,7 @@ function onLine(l){
   else if(l.startsWith('stat ') && quietStat>0){ quietStat--; }
   else log(l);
   if(up && l.startsWith('ota ')){ if(l.startsWith('ota ready')) up.ready=true; else if(l.startsWith('ota ack ')) up.acked=parseInt(l.slice(8)); else if(l.startsWith('ota ok')) up.ok=true; else if(l.startsWith('ota fail')) up.fail=l.includes('otabegin')?'wrong admin PIN':l.slice(9); up.wake(); return; }
-  if(l.startsWith('hello puck ')){ $('ver').textContent=l.slice(11); $('main').classList.remove('hide'); loadAll(); return; }
+  if(l.startsWith('hello puck ')){ $('ver').textContent=l.slice(11); $('main').classList.remove('hide'); loadAll(); checkOnline(); return; }
   if(collecting){ if(l==='end'){ const c=collecting; collecting=null; buildSettings(c); return; } const m=l.match(/^(\w+) (-?[\d.]+)\s*(?:\((.*)\))?$/); if(m){ collecting.push(m[1]); S[m[1]]=parseFloat(m[2]); if(m[3]) help[m[1]]=m[3]; } return; }
   if(l.startsWith('stat ')) return onStat(l);
   let m=l.match(/^(\w+) (-?[\d.]+)$/); if(m && (m[1] in S)){ S[m[1]]=parseFloat(m[2]); reflect(m[1]); return; }
@@ -207,12 +208,24 @@ function md5(bytes){ // RFC 1321, returns hex
   const out=new DataView(new ArrayBuffer(16)); [a,b,c,d].forEach((v,i)=>out.setInt32(i*4,v,true));
   return [...new Uint8Array(out.buffer)].map(v=>v.toString(16).padStart(2,'0')).join('');
 }
+// A published firmware next to this page (fw/version.json + fw/puck.bin), if there is one: offered without a download step.
+// A file chosen by hand wins over it.
+let fwNet=null;
+async function checkOnline(){ const el=$('fwOnline'); fwNet=null; el.classList.add('hide');
+  try{ const r=await fetch('fw/version.json',{cache:'no-store'}); if(!r.ok) return; const j=await r.json(), have=$('ver').textContent.trim();
+    if(!j.version||!/^[\w.]+$/.test(j.version)) return;
+    el.classList.remove('hide');
+    if(j.version===have){ el.textContent='The puck has the newest published version ('+have+').'; return; }
+    el.textContent='Version '+j.version+' is available (the puck has '+have+'). Type the admin PIN and tap Update to install it.';
+    fwNet={arrayBuffer:async()=>{ const b=await fetch('fw/puck.bin',{cache:'no-store'}); if(!b.ok) throw new Error('download failed'); return b.arrayBuffer(); }};
+  }catch(e){} }
 function fwSay(t,cls){ const el=$('fwState'); el.textContent=t; el.className='note '+(cls||''); }
 async function runUpdate(){
-  if(up) return; const f=$('fwFile').files[0], pin=$('fwPin').value.trim();
+  if(up) return; const f=$('fwFile').files[0]||fwNet, pin=$('fwPin').value.trim();
   if(!rx||!authed) return fwSay('Connect to the puck first.','warn');
   if(!otaCh) return fwSay('This puck firmware has no Bluetooth update.','bad');
   if(!f) return fwSay('Choose the puck.bin file first.','warn');
+  fwSay('Reading the file…');
   if(!pin) return fwSay('Type the admin PIN.','warn');
   const data=new Uint8Array(await f.arrayBuffer());
   if(data.length<100000||data.length>3300000||data[0]!==0xE9) return fwSay('That does not look like a puck firmware file.','bad');

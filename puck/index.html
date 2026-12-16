@@ -216,6 +216,10 @@ async function checkOnline(){ const el=$('fwOnline'); fwNet=null; el.classList.a
     if(!j.version||!/^[\w.]+$/.test(j.version)) return;
     el.classList.remove('hide');
     if(j.version===have){ el.textContent='The puck has the newest published version ('+have+').'; return; }
+    // Before N22 the admin PIN was compiled into the firmware. The published file has none, so the first step to N22 or later
+    // must be a build that carries the PIN (the releases page file, or the PC): that one stores the PIN on the puck.
+    const n=parseInt((have.match(/^N(\d+)/)||[])[1]||'0');
+    if(n<22){ el.textContent='Version '+j.version+' is available, but this puck ('+have+') needs one update the old way first: choose the puck.bin from the releases page below, or install from the PC. After that, updates are one tap.'; return; }
     el.textContent='Version '+j.version+' is available (the puck has '+have+'). Type the admin PIN and tap Update to install it.';
     fwNet={arrayBuffer:async()=>{ const b=await fetch('fw/puck.bin',{cache:'no-store'}); if(!b.ok) throw new Error('download failed'); return b.arrayBuffer(); }};
   }catch(e){} }

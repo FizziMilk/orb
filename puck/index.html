@@ -104,8 +104,8 @@ summary{font:500 .74rem var(--mono);text-transform:uppercase;letter-spacing:.08e
   <details id="dConsole"><summary>Console</summary>
     <div class="row"><button id="bNlog">Download log</button><button id="bNlogHour">Last hour only</button></div>
     <p class="note" id="nlState">The puck writes one line a second about what it heard (tempo, loudness, overload, sections). This saves it as a file to send to Claude.</p>
-    <div class="row"><button id="bMic">Download mic recording</button></div>
-    <p class="note" id="micState">Saves the sound recording stored on the puck (made with micrec) as a .wav file on this phone. About 4 minutes for 90 s; keep this page open and the phone near the puck.</p>
+    <div class="row"><button id="bRec">Record 90 s</button><button id="bMic">Download recording</button></div>
+    <p class="note" id="micState">Record 90 s stores what the mic hears on the puck (lost if the puck sleeps, restarts or is updated). Download saves it as a .wav file on this phone. About 4 minutes for 90 s; keep this page open and the phone near the puck.</p>
     <div id="log"></div>
     <div class="row"><input id="cmd" type="text" placeholder="command, e.g. stat" autocapitalize="off" autocomplete="off" style="flex:3"><button id="bSend" style="flex:1">Send</button></div>
   </details>
@@ -162,6 +162,8 @@ function micDone(){ clearInterval(mic.timer); if(mic.lock) try{ mic.lock.release
   const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([h.buffer,mic.data],{type:'audio/wav'})); a.download='puck-mic-'+new Date().toISOString().slice(0,16).replace(/[:T]/g,'-')+'-shift'+mic.shift+'.wav'; document.body.appendChild(a); a.click(); a.remove();
   $('micState').textContent='Saved '+(n/2/mic.rate).toFixed(0)+' s as a .wav file'+(miss?' ('+miss+' pieces missing)':'')+'. Send that file to Claude. It sounds very quiet: that is normal.'; mic=null; }
 function micLine(l){
+  if(l.startsWith('micrec recording')){ $('micState').textContent='Recording 90 s… the lights keep running. You can leave this page.'; return false; }
+  if(l.startsWith('micrec done')){ $('micState').textContent='Recording stored on the puck. Press Download recording when you have 5 minutes.'; return false; }
   if(l.startsWith('mic,start,')){ const f=l.split(','); if(!mic) return true;
     if(!mic.data){ mic.bytes=+f[2]; mic.shift=+f[3]; mic.rate=+f[4]; mic.total=Math.ceil(mic.bytes/132); mic.data=new Uint8Array(mic.bytes); mic.got=new Uint8Array(mic.total); mic.n=0; } mic.last=Date.now(); return true; }
   if(l.startsWith('m,')){ if(!mic||!mic.data) return true; const c=l.indexOf(',',2), idx=+l.slice(2,c); let bin; try{ bin=atob(l.slice(c+1)); }catch(e){ return true; }
@@ -319,7 +321,7 @@ document.querySelectorAll('[data-btn]').forEach(b=>b.onclick=()=>send('btn '+b.d
 { let t=null; $('bright').addEventListener('input',()=>{ S.bright=parseFloat($('bright').value); $('vBright').textContent=Math.round(S.bright*100)+'%'; clearTimeout(t); t=setTimeout(()=>{ send('bright '+S.bright); reflect('bright'); saveSoon(); },120); }); }
 $('bOn').onclick=()=>send('on'); $('bOff').onclick=()=>send('off');
 $('bSleep').onclick=()=>{ if(confirm('Put the puck into full sleep? Wake it by holding a remote button for 1 to 2 seconds.')) send('sleep'); };
-$('bMic').onclick=micStart; $('bNlog').onclick=()=>{ $('nlState').textContent='Asking the puck…'; send('nlogdump'); }; $('bNlogHour').onclick=()=>{ $('nlState').textContent='Asking the puck…'; send('nlogdump 60'); };
+$('bMic').onclick=micStart; $('bRec').onclick=()=>{ if(!mic) send('micrec 90 16'); }; $('bNlog').onclick=()=>{ $('nlState').textContent='Asking the puck…'; send('nlogdump'); }; $('bNlogHour').onclick=()=>{ $('nlState').textContent='Asking the puck…'; send('nlogdump 60'); };
 $('bSave').onclick=()=>send('save'); $('bChanged').onclick=()=>{ send('changed'); $('dConsole').open=true; }; $('bReload').onclick=loadAll;
 $('bSend').onclick=()=>{ const v=$('cmd').value.trim(); if(v){ send(v); $('cmd').value=''; } }; $('cmd').addEventListener('keydown',e=>{ if(e.key==='Enter') $('bSend').click(); });
 $('btnPin').onclick=()=>{ const v=$('pin').value.trim(); if(!v) return; localStorage.setItem('puckPin',v); $('pin').value=''; state('Checking PIN…'); send('pin '+v); }; $('pin').addEventListener('keydown',e=>{ if(e.key==='Enter') $('btnPin').click(); });

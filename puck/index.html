@@ -167,12 +167,13 @@ function micLine(l){
   if(l.startsWith('m,')){ if(!mic||!mic.data) return true; const c=l.indexOf(',',2), idx=+l.slice(2,c); let bin; try{ bin=atob(l.slice(c+1)); }catch(e){ return true; }
     if(!(idx>=0 && idx<mic.total) || bin.length!==Math.min(132,mic.bytes-idx*132)) return true;
     for(let i=0;i<bin.length;i++) mic.data[idx*132+i]=bin.charCodeAt(i); if(!mic.got[idx]){ mic.got[idx]=1; mic.n++; } mic.last=Date.now();
-    if(mic.n%200===0) $('micState').textContent='Receiving: '+Math.floor(100*mic.n/mic.total)+'%'+(mic.tries>1?' (asked again '+(mic.tries-1)+'x)':''); return true; }
+    if(mic.tries>1 && Date.now()-mic.jumpAt>400){ let nx=idx+1; while(nx<mic.total && mic.got[nx]) nx++; if(nx>=mic.total){ if(mic.n>=mic.total){ micDone(); return true; } } else if(nx>idx+40){ mic.jumpAt=Date.now(); send('micdump '+nx,true); } }
+    if(mic.n%200===0 || mic.tries>1) $('micState').textContent=(mic.tries>1?'Fetching missing pieces: '+(mic.total-mic.n)+' left':'Receiving: '+Math.floor(100*mic.n/mic.total)+'%'); return true; }
   if(l.startsWith('mic,end')){ if(!mic||!mic.data) return true; if(mic.n>=mic.total || mic.tries>=40) micDone(); else micAsk(); return true; }
   if(mic && !mic.data && (l==='? nothing recorded' || l==='? still recording')){ clearInterval(mic.timer); $('micState').textContent= l==='? still recording' ? 'The puck is still recording. Try again when it has finished.' : 'The puck has no recording stored (it is lost when the puck sleeps, restarts or is updated).'; mic=null; return true; }
   return false;
 }
-function micStart(){ if(mic || !rx) return; mic={tries:0,last:Date.now(),data:null}; $('micState').textContent='Asking the puck…';
+function micStart(){ if(mic || !rx) return; mic={tries:0,last:Date.now(),data:null,jumpAt:0}; $('micState').textContent='Asking the puck…';
   if(navigator.wakeLock) navigator.wakeLock.request('screen').then(k=>{ if(mic) mic.lock=k; else k.release(); }).catch(()=>{});
   mic.timer=setInterval(()=>{ if(!mic) return; if(!rx){ $('micState').textContent='Bluetooth dropped at '+(mic.data?Math.floor(100*mic.n/mic.total):0)+'%. Reconnect and press the button again: the recording is still on the puck.'; clearInterval(mic.timer); mic=null; return; }
     if(Date.now()-mic.last>8000){ if(mic.tries>=40){ if(mic.data) micDone(); else { clearInterval(mic.timer); $('micState').textContent='No answer from the puck.'; mic=null; } } else if(mic.data) micAsk(); else { mic.tries++; mic.last=Date.now(); send('micdump 0',true); } } },2000);

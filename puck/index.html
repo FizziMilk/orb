@@ -66,6 +66,7 @@ summary{font:500 .74rem var(--mono);text-transform:uppercase;letter-spacing:.08e
   <div class="stat">
     <span>Mode <b id="sMode">-</b></span><span>Tempo <b id="sBpm">-</b></span>
     <span>Battery <b id="sBatt">-</b></span><span>LEDs <b id="sMa">-</b></span>
+    <span class="wide">Sound from <b id="sSrc">-</b></span>
     <span class="wide">Last start <b id="sStart">-</b></span>
   </div>
   <div class="row"><button id="bOn">On</button><button id="bOff">Off</button><button id="bSleep">Sleep</button></div>
@@ -100,6 +101,10 @@ summary{font:500 .74rem var(--mono);text-transform:uppercase;letter-spacing:.08e
     <div class="row"><input id="fwPin" type="password" placeholder="Admin PIN" autocomplete="off" style="flex:2"><button id="bUpdate">Update</button></div>
     <div id="fwBar"><div id="fwFill"></div></div>
     <p class="note" id="fwState"></p>
+  </details>
+  <details><summary>Music from the laptop</summary>
+    <div class="row"><button id="bFeedOn">Feed on</button><button id="bFeedOff">Feed off</button></div>
+    <p class="note">For loud venues: the laptop sends what Traktor plays over Wi-Fi and the puck follows that in place of its microphone. Feed on makes the puck join the saved Wi-Fi now and after every start, and wait for the laptop (run puck_feed.py there). "Sound from" at the top shows what it is listening to. If the laptop stops, the puck is back on its microphone at once. Turn Feed off before updating the firmware.</p>
   </details>
   <details id="dConsole"><summary>Console</summary>
     <div class="row"><button id="bNlog">Download log</button><button id="bNlogHour">Last hour only</button></div>
@@ -218,6 +223,7 @@ function onStat(l){
   const g=(re)=>{ const m=l.match(re); return m?m[1]:'-'; };
   $('sMode').textContent=g(/mode (\w+)/); $('sBpm').textContent=g(/beat ([^,]+)/); $('sMa').textContent=g(/LEDs ([^,]+)/);
   const b=g(/batt ([^,]+)/); $('sBatt').textContent=b; const v=parseFloat(b); $('sBatt').className=v&&v<3.5?'bad':v&&v<3.7?'warn':'';
+  const src=g(/sound ([^,]+)/); $('sSrc').textContent=src==='-'?'mic':src; $('sSrc').className=src==='laptop'?'good':'';
   const st=g(/last start: (.+)$/); $('sStart').textContent=st; $('sStart').className=/CRASH|POWER/.test(st)?'bad':'';
   const th=g(/theme ([^,]+)/), i=PALETTES.findIndex(p=>p[0]===th); if(i>=0 && S.theme!==i){ S.theme=i; reflect('theme'); }
 }
@@ -321,7 +327,7 @@ document.querySelectorAll('[data-btn]').forEach(b=>b.onclick=()=>send('btn '+b.d
 { let t=null; $('bright').addEventListener('input',()=>{ S.bright=parseFloat($('bright').value); $('vBright').textContent=Math.round(S.bright*100)+'%'; clearTimeout(t); t=setTimeout(()=>{ send('bright '+S.bright); reflect('bright'); saveSoon(); },120); }); }
 $('bOn').onclick=()=>send('on'); $('bOff').onclick=()=>send('off');
 $('bSleep').onclick=()=>{ if(confirm('Put the puck into full sleep? Wake it by holding a remote button for 1 to 2 seconds.')) send('sleep'); };
-$('bMic').onclick=micStart; $('bRec').onclick=()=>{ if(!mic) send('micrec 90 16'); }; $('bNlog').onclick=()=>{ $('nlState').textContent='Asking the puck…'; send('nlogdump'); }; $('bNlogHour').onclick=()=>{ $('nlState').textContent='Asking the puck…'; send('nlogdump 60'); };
+$('bMic').onclick=micStart; $('bFeedOn').onclick=()=>send('feed 1'); $('bFeedOff').onclick=()=>send('feed 0'); $('bRec').onclick=()=>{ if(!mic) send('micrec 90 16'); }; $('bNlog').onclick=()=>{ $('nlState').textContent='Asking the puck…'; send('nlogdump'); }; $('bNlogHour').onclick=()=>{ $('nlState').textContent='Asking the puck…'; send('nlogdump 60'); };
 $('bSave').onclick=()=>send('save'); $('bChanged').onclick=()=>{ send('changed'); $('dConsole').open=true; }; $('bReload').onclick=loadAll;
 $('bSend').onclick=()=>{ const v=$('cmd').value.trim(); if(v){ send(v); $('cmd').value=''; } }; $('cmd').addEventListener('keydown',e=>{ if(e.key==='Enter') $('bSend').click(); });
 $('btnPin').onclick=()=>{ const v=$('pin').value.trim(); if(!v) return; localStorage.setItem('puckPin',v); $('pin').value=''; state('Checking PIN…'); send('pin '+v); }; $('pin').addEventListener('keydown',e=>{ if(e.key==='Enter') $('btnPin').click(); });

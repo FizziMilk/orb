@@ -176,7 +176,7 @@ function micDone(){ clearInterval(mic.timer); if(mic.lock) try{ mic.lock.release
   w(0,'RIFF'); h.setUint32(4,36+n,true); w(8,'WAVEfmt '); h.setUint32(16,16,true); h.setUint16(20,1,true); h.setUint16(22,1,true); h.setUint32(24,mic.rate,true); h.setUint32(28,mic.rate*2,true); h.setUint16(32,2,true); h.setUint16(34,16,true); w(36,'data'); h.setUint32(40,n,true);
   let miss=0; for(let i=0;i<mic.total;i++) if(!mic.got[i]) miss++;
   const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([h.buffer,mic.data],{type:'audio/wav'})); a.download='puck-mic-'+new Date().toISOString().slice(0,16).replace(/[:T]/g,'-')+'-shift'+mic.shift+'.wav'; document.body.appendChild(a); a.click(); a.remove();
-  $('micState').textContent='Saved '+(n/2/mic.rate).toFixed(0)+' s as a .wav file'+(miss?' ('+miss+' pieces missing)':'')+'. Send that file to Claude. It sounds very quiet: that is normal.'; mic=null; }
+  $('micState').textContent='Saved '+(n/2/mic.rate).toFixed(0)+' s as a .wav file'+(miss?' ('+miss+' pieces missing)':'')+'. It sounds very quiet: that is normal.'; mic=null; }
 function micLine(l){
   if(l.startsWith('micrec recording')){ $('micState').textContent='Recording 90 s… the lights keep running. You can leave this page.'; return false; }
   if(l.startsWith('micrec done')){ $('micState').textContent='Recording stored on the puck. Press Download recording when you have 5 minutes.'; return false; }
@@ -208,7 +208,7 @@ function nlLine(l){
       if(r[0]===0xF1){ out+=t+',START,'+String.fromCharCode(...r.slice(1).filter(c=>c))+'\n'; continue; }
       out+=[t,r[0]&1,(r[0]>>1)&1,(r[0]>>2)&1,(r[0]>>3)&1,(r[0]>>4)&1,(r[0]>>5)&1,(r[0]>>6)&1,r[1],r[2]/100,r[3]-100,-r[4]/2,r[5],r[6]&15,r[6]>>4,r[7]/100].join(',')+'\n'; }
     const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([out],{type:'text/csv'})); a.download='puck-log-'+nl.at.toISOString().slice(0,16).replace(/[:T]/g,'-')+'.csv'; document.body.appendChild(a); a.click(); a.remove();
-    $('nlState').textContent='Saved '+(n-miss)+' s of log as a file'+(miss?' ('+miss+' s missing: try again)':'')+'. Send that file to Claude.'; nl=null; return true; }
+    $('nlState').textContent='Saved '+(n-miss)+' s of log as a file'+(miss?' ('+miss+' s missing: try again)':'')+'.'; nl=null; return true; }
   return false;
 }
 function onLine(l){

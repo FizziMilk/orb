@@ -117,8 +117,8 @@ summary{font:500 .74rem var(--mono);text-transform:uppercase;letter-spacing:.08e
     <p class="note">The laptop sends what Traktor plays over Wi-Fi in place of the mic.</p>
   </details>
   <details id="dConsole"><summary>Console</summary>
-    <div class="row"><button id="bNlog">Download log</button><button id="bNlogHour">Last hour only</button></div>
-    <p class="note" id="nlState">One line a second of what the puck heard, as a file.</p>
+    <div class="row"><button id="bNlog">Download log (8 h)</button><button id="bNlogHour">Last hour only</button></div>
+    <p class="note" id="nlState">One line a second of what the puck heard, as a file. The puck keeps 52 hours; nlogdump in the console sends all of it.</p>
     <div class="row"><button id="bRec">Record 90 s</button><button id="bMic">Download recording</button></div>
     <p class="note" id="micState">Stored on the puck until it sleeps, restarts or updates.</p>
     <div id="log"></div>
@@ -367,7 +367,7 @@ document.querySelectorAll('[data-btn]').forEach(b=>b.onclick=()=>send('btn '+b.d
 { let t=null; $('smoothS').addEventListener('input',()=>{ const q=parseFloat($('smoothS').value); S.smooth=Math.round(200*q); $('vSmooth').textContent=Math.round(q*100)+'%'; clearTimeout(t); t=setTimeout(()=>{ send('smooth '+S.smooth); reflect('smooth',false); saveSoon(); },120); }); }
 $('bOn').onclick=()=>send('on'); $('bOff').onclick=()=>send('off');
 $('bSleep').onclick=()=>{ if(confirm('Put the puck into full sleep? Wake it by holding a remote button for 1 to 2 seconds.')) send('sleep'); };
-$('bMic').onclick=micStart; $('bFeedOn').onclick=()=>send('feed 1'); $('bFeedOff').onclick=()=>send('feed 0'); $('bRec').onclick=()=>{ if(!mic) send('micrec 90 16'); }; $('bNlog').onclick=()=>{ $('nlState').textContent='Asking the puck…'; send('nlogdump'); }; $('bNlogHour').onclick=()=>{ $('nlState').textContent='Asking the puck…'; send('nlogdump 60'); };
+$('bMic').onclick=micStart; $('bFeedOn').onclick=()=>send('feed 1'); $('bFeedOff').onclick=()=>send('feed 0'); $('bRec').onclick=()=>{ if(!mic) send('micrec 90 16'); }; $('bNlog').onclick=()=>{ $('nlState').textContent='Asking the puck…'; send('nlogdump 480'); }; $('bNlogHour').onclick=()=>{ $('nlState').textContent='Asking the puck…'; send('nlogdump 60'); };
 $('bSave').onclick=()=>send('save');
 $('bSend').onclick=()=>{ const v=$('cmd').value.trim(); if(v){ send(v); $('cmd').value=''; } }; $('cmd').addEventListener('keydown',e=>{ if(e.key==='Enter') $('bSend').click(); });
 $('btnPin').onclick=()=>{ const v=$('pin').value.trim(); if(!v) return; localStorage.setItem('puckPin',v); $('pin').value=''; state('Checking PIN…'); send('pin '+v); }; $('pin').addEventListener('keydown',e=>{ if(e.key==='Enter') $('btnPin').click(); });

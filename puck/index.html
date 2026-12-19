@@ -77,6 +77,8 @@ summary{font:500 .74rem var(--mono);text-transform:uppercase;letter-spacing:.08e
   <label class="sl"><div class="top"><span>Level</span><b id="vBright">-</b></div><input type="range" id="bright" min="0.05" max="1" step="0.01"></label>
   <h2>Beat sensitivity</h2>
   <label class="sl"><div class="top"><span>How easily it finds a beat</span><b id="vSens">-</b></div><input type="range" id="sens" min="0" max="1" step="0.025"><div class="help">Higher finds the beat in quiet, slow or far-away music. From N56 a quiet room stays on the normal setting whatever this is set to (level under about -50 dB; setting quietdb). Normal is 38%.</div></label>
+  <h2>Smoothness</h2>
+  <label class="sl"><div class="top"><span>How softly the lights change</span><b id="vSmooth">-</b></div><input type="range" id="smoothS" min="0" max="1" step="0.05"><div class="help">0% lets every light change instantly. Higher makes changes softer and slower: at 100% a light takes a fifth of a second to go from dark to full. Normal is 50%. Needs firmware N57 or later.</div></label>
   <h2>Mode</h2>
   <div class="row" id="modes"><button data-m="0">Automatic</button><button data-m="1">Room</button><button data-m="2">Music</button><button data-m="lamp">Lamp</button></div>
 </section>
@@ -248,6 +250,7 @@ function reflect(k,skipSlider){
   const s=$('s_'+k); if(s && !skipSlider) s.value=v; const o=$('v_'+k); if(o) o.textContent=fmt(k,v);
   if(k==='bright'){ $('bright').value=v; $('vBright').textContent=Math.round(v*100)+'%'; }
   if(k==='confon'){ const q=Math.min(1,Math.max(0,(0.55-v)/0.40)); $('sens').value=q; $('vSens').textContent=Math.round(q*100)+'%'; }   // sensitivity 0..100% = confon 0.55..0.15
+  if(k==='smooth'){ const q=Math.min(1,Math.max(0,v/200)); $('smoothS').value=q; $('vSmooth').textContent=Math.round(q*100)+'%'; }   // smoothness 0..100% = smooth 0..200 ms
   if(k==='mode'||k==='lamp'){ for(const b of $('modes').children) b.classList.toggle('on', b.dataset.m==='lamp' ? S.lamp>0.5 : (S.lamp<0.5 && +b.dataset.m===Math.round(S.mode))); }
   if(k==='theme'||k==='lamp'){ [...$('themes').children].forEach((b,i)=>b.classList.toggle('on', i===Math.round(S.theme) && !(S.lamp>0.5))); const vn=VARIANTS[PALETTES[Math.round(S.theme)]?.[0]]; $('variantBox').classList.toggle('hide', !vn || S.lamp>0.5); if(vn){ $('variantTitle').textContent=vn[0]; [...$('variants').children].forEach((b,i)=>{ if(i){ b.textContent=vn[i]||''; b.classList.toggle('hide', !vn[i]); } }); } }
   if(k==='move'){ for(const b of $('variants').children) b.classList.toggle('on', +b.dataset.v===Math.round(S.move)); }
@@ -329,6 +332,7 @@ for(const b of $('variants').children) b.onclick=()=>{ S.move=+b.dataset.v; send
 document.querySelectorAll('[data-btn]').forEach(b=>b.onclick=()=>send('btn '+b.dataset.btn));
 { let t=null; $('bright').addEventListener('input',()=>{ S.bright=parseFloat($('bright').value); $('vBright').textContent=Math.round(S.bright*100)+'%'; clearTimeout(t); t=setTimeout(()=>{ send('bright '+S.bright); reflect('bright'); saveSoon(); },120); }); }
 { let t=null; $('sens').addEventListener('input',()=>{ const q=parseFloat($('sens').value); S.confon=Math.round((0.55-0.40*q)*100)/100; $('vSens').textContent=Math.round(q*100)+'%'; clearTimeout(t); t=setTimeout(()=>{ send('confon '+S.confon); reflect('confon',false); saveSoon(); },120); }); }
+{ let t=null; $('smoothS').addEventListener('input',()=>{ const q=parseFloat($('smoothS').value); S.smooth=Math.round(200*q); $('vSmooth').textContent=Math.round(q*100)+'%'; clearTimeout(t); t=setTimeout(()=>{ send('smooth '+S.smooth); reflect('smooth',false); saveSoon(); },120); }); }
 $('bOn').onclick=()=>send('on'); $('bOff').onclick=()=>send('off');
 $('bSleep').onclick=()=>{ if(confirm('Put the puck into full sleep? Wake it by holding a remote button for 1 to 2 seconds.')) send('sleep'); };
 $('bMic').onclick=micStart; $('bFeedOn').onclick=()=>send('feed 1'); $('bFeedOff').onclick=()=>send('feed 0'); $('bRec').onclick=()=>{ if(!mic) send('micrec 90 16'); }; $('bNlog').onclick=()=>{ $('nlState').textContent='Asking the puck…'; send('nlogdump'); }; $('bNlogHour').onclick=()=>{ $('nlState').textContent='Asking the puck…'; send('nlogdump 60'); };

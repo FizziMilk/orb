@@ -86,8 +86,6 @@ summary{font:500 .74rem var(--mono);text-transform:uppercase;letter-spacing:.08e
 <section>
   <h2>Theme</h2>
   <div class="themes" id="themes"></div>
-  <div id="variantBox" class="hide"><h2 id="variantTitle">Variant</h2>
-  <div class="row" id="variants"><button data-v="0">Automatic</button><button data-v="1"></button><button data-v="2"></button><button data-v="3"></button></div></div>
   <h2>Beat sensitivity</h2>
   <label class="sl"><div class="top"><span>How easily it finds a beat</span><b id="vSens">-</b></div><input type="range" id="sens" min="0" max="1" step="0.025"><div class="help">Higher finds the beat in quiet, slow or far-away music. From N56 a quiet room stays on the normal setting whatever this is set to (level under about -50 dB; setting quietdb). Normal is 38%.</div></label>
   <h2>Smoothness</h2>
@@ -97,6 +95,11 @@ summary{font:500 .74rem var(--mono);text-transform:uppercase;letter-spacing:.08e
 </section>
 
 <section>
+  <details><summary>Variants (testing)</summary>
+  <div class="help">Holds one variant of the current theme. Normally the music chooses.</div>
+  <div id="variantBox" class="hide"><h2 id="variantTitle">Variant</h2>
+  <div class="row" id="variants"><button data-v="0">Automatic</button><button data-v="1"></button><button data-v="2"></button><button data-v="3"></button></div></div>
+  </details>
   <details><summary>All settings</summary>
     <p class="note">Changes apply at once. They are kept after a restart only when you press Save.</p>
     <div class="row"><button id="bSave">Save</button><button id="bChanged">What differs from default</button><button id="bReload">Reload</button></div>

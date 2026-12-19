@@ -79,10 +79,6 @@ summary{font:500 .74rem var(--mono);text-transform:uppercase;letter-spacing:.08e
   <div class="help" id="placeHelp">Sets sensitivity and limits for the place. Lock in keeps the current brightness for it.</div>
   <h2>Brightness</h2>
   <label class="sl"><div class="top"><span>Level</span><b id="vBright">-</b></div><input type="range" id="bright" min="0.05" max="1" step="0.01"></label>
-  <h2>Beat sensitivity</h2>
-  <label class="sl"><div class="top"><span>How easily it finds a beat</span><b id="vSens">-</b></div><input type="range" id="sens" min="0" max="1" step="0.025"><div class="help">Higher finds the beat in quiet, slow or far-away music. From N56 a quiet room stays on the normal setting whatever this is set to (level under about -50 dB; setting quietdb). Normal is 38%.</div></label>
-  <h2>Smoothness</h2>
-  <label class="sl"><div class="top"><span>How softly the lights change</span><b id="vSmooth">-</b></div><input type="range" id="smoothS" min="0" max="1" step="0.05"><div class="help">0% lets every light change instantly. Higher makes changes softer and slower: at 100% a light takes a fifth of a second to go from dark to full. Normal is 50%. Needs firmware N57 or later.</div></label>
   <h2>Mode</h2>
   <div class="row" id="modes"><button data-m="0">Automatic</button><button data-m="1">Room</button><button data-m="2">Music</button><button data-m="lamp">Lamp</button></div>
 </section>
@@ -92,6 +88,10 @@ summary{font:500 .74rem var(--mono);text-transform:uppercase;letter-spacing:.08e
   <div class="themes" id="themes"></div>
   <div id="variantBox" class="hide"><h2 id="variantTitle">Variant</h2>
   <div class="row" id="variants"><button data-v="0">Automatic</button><button data-v="1"></button><button data-v="2"></button><button data-v="3"></button></div></div>
+  <h2>Beat sensitivity</h2>
+  <label class="sl"><div class="top"><span>How easily it finds a beat</span><b id="vSens">-</b></div><input type="range" id="sens" min="0" max="1" step="0.025"><div class="help">Higher finds the beat in quiet, slow or far-away music. From N56 a quiet room stays on the normal setting whatever this is set to (level under about -50 dB; setting quietdb). Normal is 38%.</div></label>
+  <h2>Smoothness</h2>
+  <label class="sl"><div class="top"><span>How softly the lights change</span><b id="vSmooth">-</b></div><input type="range" id="smoothS" min="0" max="1" step="0.05"><div class="help">0% lets every light change instantly. Higher makes changes softer and slower: at 100% a light takes a fifth of a second to go from dark to full. Normal is 50%. Needs firmware N57 or later.</div></label>
   <h2>One-shot effects</h2>
   <div class="row"><button data-btn="11">Flash</button><button data-btn="15">Strobe</button><button data-btn="19">Fade</button></div>
 </section>

@@ -19,6 +19,8 @@ button{font:500 .8rem/1 var(--mono);color:var(--fg);background:transparent;borde
 button:active{background:var(--panel)}
 button.primary{background:var(--fg);color:#111;border-color:var(--fg);border-radius:999px;padding:10px 18px}
 button.on{border-color:var(--accent);color:var(--accent)}
+button.small{min-height:30px;padding:6px 10px;font-size:.68rem}
+.hdr{display:flex;flex-direction:column;gap:6px;align-items:stretch}
 button:disabled{opacity:.4}
 section{padding:16px 0 4px;border-bottom:1px solid var(--line)}
 h2{font:500 .72rem/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin:0 0 10px}
@@ -54,7 +56,7 @@ summary{font:500 .74rem var(--mono);text-transform:uppercase;letter-spacing:.08e
 </style>
 </head>
 <body>
-<header><h1>Orb Puck<small id="ver"></small></h1><button class="primary" id="btnConn">Connect</button></header>
+<header><h1>Orb Puck<small id="ver"></small></h1><div class="hdr"><button class="primary" id="btnConn">Connect</button><button class="small" id="bSleep">Sleep 💤</button></div></header>
 
 <section id="secHello">
   <p class="note" id="connState">Not connected. Use Chrome on Android or a laptop, with Bluetooth on. Only one device can be connected to the puck at a time.</p>
@@ -69,15 +71,14 @@ summary{font:500 .74rem var(--mono);text-transform:uppercase;letter-spacing:.08e
     <span class="wide">Sound from <b id="sSrc">-</b></span>
     <span class="wide">Last start <b id="sStart">-</b></span>
   </div>
-  <div class="row"><button id="bOn">On</button><button id="bOff">Off</button><button id="bSleep">Sleep 💤</button></div>
+  <div class="row" style="justify-content:center"><button id="bOn" style="flex:0 1 36%">On</button><button id="bOff" style="flex:0 1 36%">Off</button></div>
 </section>
 
 <section>
   <h2>Where is the puck</h2>
   <div class="row" id="places"><button data-p="desk">Stage</button><button data-p="behind">Distant</button><button data-p="home">Home</button></div>
-  <div class="row"><button id="bKeepBright">Lock in this brightness for the place</button></div>
-  <div class="help" id="placeHelp">Sets sensitivity and limits for the place. Lock in keeps the current brightness for it.</div>
-  <h2>Brightness</h2>
+  <div class="help" id="placeHelp" style="font-size:.78rem;color:var(--muted);margin:-4px 0 12px">Sets sensitivity and limits for the place.</div>
+  <h2 style="display:flex;justify-content:space-between;align-items:center">Brightness<button class="small" id="bKeepBright">Lock for this place</button></h2>
   <label class="sl"><div class="top"><span>Level</span><b id="vBright">-</b></div><input type="range" id="bright" min="0.05" max="1" step="0.01"></label>
   <h2>Mode</h2>
   <div class="row" id="modes"><button data-m="0">Automatic</button><button data-m="1">Room</button><button data-m="2">Music</button><button data-m="lamp">Lamp</button></div>

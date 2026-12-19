@@ -19,8 +19,9 @@ button{font:500 .8rem/1 var(--mono);color:var(--fg);background:transparent;borde
 button:active{background:var(--panel)}
 button.primary{background:var(--fg);color:#111;border-color:var(--fg);border-radius:999px;padding:10px 18px}
 button.on{border-color:var(--accent);color:var(--accent)}
-button.small{min-height:30px;padding:6px 10px;font-size:.68rem}
-.hdr{display:flex;flex-direction:column;gap:6px;align-items:stretch}
+button.small{min-height:30px;padding:6px 10px;font-size:.68rem;white-space:nowrap;flex:0 0 auto}
+#connLine{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px} #connLine .note{margin:0}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:4px 14px} .grid2 label.sl{margin-bottom:6px} .tog{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
 button:disabled{opacity:.4}
 section{padding:16px 0 4px;border-bottom:1px solid var(--line)}
 h2{font:500 .72rem/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin:0 0 10px}
@@ -56,28 +57,21 @@ summary{font:500 .74rem var(--mono);text-transform:uppercase;letter-spacing:.08e
 </style>
 </head>
 <body>
-<header><h1>Orb Puck<small id="ver"></small></h1><div class="hdr"><button class="primary" id="btnConn">Connect</button><button class="small" id="bSleep">Sleep 💤</button></div></header>
+<header><h1>Orb Puck<small id="ver"></small></h1><button class="primary" id="btnConn">Connect</button></header>
 
 <section id="secHello">
-  <p class="note" id="connState">Not connected. Chrome on Android or a laptop, Bluetooth on.</p>
+  <div id="connLine"><p class="note" id="connState">Not connected. Chrome on Android or a laptop, Bluetooth on.</p><button class="small" id="bSleep">Sleep 💤</button></div>
   <div id="pinBox" class="hide"><input id="pin" type="password" inputmode="numeric" placeholder="Bluetooth PIN" autocomplete="off"><button id="btnPin">OK</button></div>
 </section>
 
 <div id="main" class="hide">
 <section>
-  <div class="stat">
-    <span>Mode <b id="sMode">-</b></span><span>Tempo <b id="sBpm">-</b></span>
-    <span>Battery <b id="sBatt">-</b></span><span>LEDs <b id="sMa">-</b></span>
-    <span class="wide">Sound from <b id="sSrc">-</b></span>
-    <span class="wide">Last start <b id="sStart">-</b></span>
-  </div>
   <div class="row" style="justify-content:center"><button id="bOn" style="flex:0 1 36%">On</button><button id="bOff" style="flex:0 1 36%">Off</button></div>
-</section>
-
-<section>
+  <h2>Theme</h2>
+  <div class="themes" id="themes"></div>
   <h2>Where is the puck</h2>
   <div class="row" id="places"><button data-p="desk">Stage</button><button data-p="behind">Distant</button><button data-p="home">Home</button></div>
-  <div class="help" id="placeHelp" style="font-size:.78rem;color:var(--muted);margin:-4px 0 12px">Sets sensitivity and limits for the place.</div>
+  <div id="placeHelp" style="font-size:.78rem;color:var(--muted);margin:-6px 0 8px"></div>
   <h2 style="display:flex;justify-content:space-between;align-items:center">Brightness<button class="small" id="bKeepBright">Lock for this place</button></h2>
   <label class="sl"><div class="top"><span>Level</span><b id="vBright">-</b></div><input type="range" id="bright" min="0.05" max="1" step="0.01"></label>
   <h2>Mode</h2>
@@ -85,14 +79,18 @@ summary{font:500 .74rem var(--mono);text-transform:uppercase;letter-spacing:.08e
 </section>
 
 <section>
-  <h2>Theme</h2>
-  <div class="themes" id="themes"></div>
   <h2>Beat sensitivity</h2>
-  <label class="sl"><div class="top"><span>How easily it finds a beat</span><b id="vSens">-</b></div><input type="range" id="sens" min="0" max="1" step="0.025"><div class="help">Higher finds fainter beats. Normal is 38%.</div></label>
+  <label class="sl"><div class="top"><span>How easily it finds a beat</span><b id="vSens">-</b></div><input type="range" id="sens" min="0" max="1" step="0.025"></label>
   <h2>Smoothness</h2>
-  <label class="sl"><div class="top"><span>How softly the lights change</span><b id="vSmooth">-</b></div><input type="range" id="smoothS" min="0" max="1" step="0.05"><div class="help">Higher is softer and slower. Normal is 50%.</div></label>
+  <label class="sl"><div class="top"><span>How softly the lights change</span><b id="vSmooth">-</b></div><input type="range" id="smoothS" min="0" max="1" step="0.05"></label>
   <h2>One-shot effects</h2>
   <div class="row"><button data-btn="11">Flash</button><button data-btn="15">Strobe</button><button data-btn="19">Fade</button></div>
+  <div class="stat">
+    <span>Mode <b id="sMode">-</b></span><span>Tempo <b id="sBpm">-</b></span>
+    <span>Battery <b id="sBatt">-</b></span><span>LEDs <b id="sMa">-</b></span>
+    <span class="wide">Sound from <b id="sSrc">-</b></span>
+    <span class="wide">Last start <b id="sStart">-</b></span>
+  </div>
 </section>
 
 <section>
@@ -101,10 +99,10 @@ summary{font:500 .74rem var(--mono);text-transform:uppercase;letter-spacing:.08e
   <div id="variantBox" class="hide"><h2 id="variantTitle">Variant</h2>
   <div class="row" id="variants"><button data-v="0">Automatic</button><button data-v="1"></button><button data-v="2"></button><button data-v="3"></button></div></div>
   </details>
-  <details><summary>All settings</summary>
-    <p class="note">Changes apply at once. They are kept after a restart only when you press Save.</p>
-    <div class="row"><button id="bSave">Save</button><button id="bChanged">What differs from default</button><button id="bReload">Reload</button></div>
+  <details><summary>More settings</summary>
     <div id="settings"></div>
+    <div class="row"><button id="bSave" class="small">Save on the puck</button></div>
+    <p class="note">Everything else is in the Console: type help.</p>
   </details>
   <details><summary>Update firmware</summary>
     <p class="note">Installs a new firmware file over Bluetooth (about a minute). Get the newest <b>puck.bin</b> from <a href="https://github.com/FizziMilk/orb-puck/releases/latest" target="_blank" rel="noopener">the releases page</a> (signed in to GitHub), then choose it here. Keep this page open and the phone next to the puck. If it fails the puck keeps its old version.</p>
@@ -114,7 +112,7 @@ summary{font:500 .74rem var(--mono);text-transform:uppercase;letter-spacing:.08e
     <div id="fwBar"><div id="fwFill"></div></div>
     <p class="note" id="fwState"></p>
   </details>
-  <details><summary>Music from the laptop</summary>
+  <details class="hide"><summary>Music from the laptop</summary>
     <div class="row"><button id="bFeedOn">Feed on</button><button id="bFeedOff">Feed off</button></div>
     <p class="note">The laptop sends what Traktor plays over Wi-Fi in place of the mic.</p>
   </details>
@@ -240,22 +238,36 @@ function onStat(l){
   const th=g(/theme ([^,]+)/), i=PALETTES.findIndex(p=>p[0]===th); if(i>=0 && S.theme!==i){ S.theme=i; reflect('theme'); }
 }
 function fmt(k,v){ const r=RANGES[k]; if(!r) return String(v); const span=r[1]-r[0]; return span>=20?v.toFixed(0):span>=3?v.toFixed(1):v.toFixed(2); }
+const SHOWN=[['Brightness',[['dimfloor','Floor'],['dimcap','Cap'],['fillrise','Rise time s'],['ledma','Power limit mA']]],
+  ['Red room',[['rrslow','Slow-song jump'],['rrturn','Turn speed'],['rrwave','Uneven edge']]],
+  ['Puck',[['front','Front column'],['offsleep','Sleep after off, min'],['lowsleep','Low battery sleep, V']]]];
+const TOGGLES=[['guard','Calm when unsure'],['uvfog','Ultraviolet fog'],['hdobj','Horror shapes'],['hdshadow','Horror shadow'],['rrpluck','Red room plucks']];
 function buildSettings(keys){
   order=keys; const box=$('settings'); box.innerHTML='';
-  for(const k of keys){ if(['bright','theme','lamp','mode','move'].includes(k)) continue;   // these have their own controls above
-    const r=RANGES[k]||[Math.min(0,S[k]),Math.max(1,S[k]*2)], span=r[1]-r[0], step=span>=20?1:span>=3?0.1:0.01;
-    const lab=document.createElement('label'); lab.className='sl';
-    lab.innerHTML='<div class="top"><span>'+k+'</span><b id="v_'+k+'"></b></div><input type="range" id="s_'+k+'" min="'+r[0]+'" max="'+r[1]+'" step="'+step+'"><div class="help"></div>';
-    lab.querySelector('.help').textContent=help[k]||''; box.appendChild(lab);
-    const inp=lab.querySelector('input'); let t=null;
-    inp.addEventListener('input',()=>{ S[k]=parseFloat(inp.value); $('v_'+k).textContent=fmt(k,S[k]); clearTimeout(t); t=setTimeout(()=>{ send(k+' '+inp.value); reflect(k,true); },120); });
+  for(const [title,list] of SHOWN){
+    const h=document.createElement('h2'); h.textContent=title; box.appendChild(h);
+    const g=document.createElement('div'); g.className='grid2'; box.appendChild(g);
+    for(const [k,name] of list){ if(!keys.includes(k)) continue;
+      const r=RANGES[k]||[Math.min(0,S[k]),Math.max(1,S[k]*2)], span=r[1]-r[0], step=span>=20?1:span>=3?0.1:0.01;
+      const lab=document.createElement('label'); lab.className='sl'; lab.title=help[k]||'';
+      lab.innerHTML='<div class="top"><span>'+name+'</span><b id="v_'+k+'"></b></div><input type="range" id="s_'+k+'" min="'+r[0]+'" max="'+r[1]+'" step="'+step+'">';
+      g.appendChild(lab);
+      const inp=lab.querySelector('input'); let t=null;
+      inp.addEventListener('input',()=>{ S[k]=parseFloat(inp.value); $('v_'+k).textContent=fmt(k,S[k]); clearTimeout(t); t=setTimeout(()=>{ send(k+' '+inp.value); reflect(k,true); },120); });
+    }
+  }
+  const h=document.createElement('h2'); h.textContent='Switches'; box.appendChild(h);
+  const tg=document.createElement('div'); tg.className='tog'; box.appendChild(tg);
+  for(const [k,name] of TOGGLES){ if(!keys.includes(k)) continue;
+    const b=document.createElement('button'); b.id='t_'+k; b.className='small'; b.textContent=name; tg.appendChild(b);
+    b.onclick=()=>{ S[k]=S[k]>0.5?0:1; send(k+' '+S[k]); reflect(k); };
   }
   reflectAll();
 }
 function reflectAll(){ for(const k of order) reflect(k); reflect('theme'); }
 function reflect(k,skipSlider){
   const v=S[k]; if(v===undefined) return;
-  const s=$('s_'+k); if(s && !skipSlider) s.value=v; const o=$('v_'+k); if(o) o.textContent=fmt(k,v);
+  const s=$('s_'+k); if(s && !skipSlider) s.value=v; const tb=$('t_'+k); if(tb) tb.classList.toggle('on', v>0.5); const o=$('v_'+k); if(o) o.textContent=fmt(k,v);
   if(k==='bright'){ $('bright').value=v; $('vBright').textContent=Math.round(v*100)+'%'; }
   if(k==='confon'){ const q=Math.min(1,Math.max(0,(0.55-v)/0.40)); $('sens').value=q; $('vSens').textContent=Math.round(q*100)+'%'; }   // sensitivity 0..100% = confon 0.55..0.15
   if(k==='smooth'){ const q=Math.min(1,Math.max(0,v/200)); $('smoothS').value=q; $('vSmooth').textContent=Math.round(q*100)+'%'; }   // smoothness 0..100% = smooth 0..200 ms
@@ -349,7 +361,7 @@ document.querySelectorAll('[data-btn]').forEach(b=>b.onclick=()=>send('btn '+b.d
 $('bOn').onclick=()=>send('on'); $('bOff').onclick=()=>send('off');
 $('bSleep').onclick=()=>{ if(confirm('Put the puck into full sleep? Wake it by holding a remote button for 1 to 2 seconds.')) send('sleep'); };
 $('bMic').onclick=micStart; $('bFeedOn').onclick=()=>send('feed 1'); $('bFeedOff').onclick=()=>send('feed 0'); $('bRec').onclick=()=>{ if(!mic) send('micrec 90 16'); }; $('bNlog').onclick=()=>{ $('nlState').textContent='Asking the puck…'; send('nlogdump'); }; $('bNlogHour').onclick=()=>{ $('nlState').textContent='Asking the puck…'; send('nlogdump 60'); };
-$('bSave').onclick=()=>send('save'); $('bChanged').onclick=()=>{ send('changed'); $('dConsole').open=true; }; $('bReload').onclick=loadAll;
+$('bSave').onclick=()=>send('save');
 $('bSend').onclick=()=>{ const v=$('cmd').value.trim(); if(v){ send(v); $('cmd').value=''; } }; $('cmd').addEventListener('keydown',e=>{ if(e.key==='Enter') $('bSend').click(); });
 $('btnPin').onclick=()=>{ const v=$('pin').value.trim(); if(!v) return; localStorage.setItem('puckPin',v); $('pin').value=''; state('Checking PIN…'); send('pin '+v); }; $('pin').addEventListener('keydown',e=>{ if(e.key==='Enter') $('btnPin').click(); });
 $('btnConn').onclick=()=>{ if(dev && dev.gatt.connected){ wantGone=true; dev.gatt.disconnect(); } else { retries=9; connect(); } };

@@ -59,7 +59,7 @@ summary{font:500 .74rem var(--mono);text-transform:uppercase;letter-spacing:.08e
 <header><h1>Orb Puck<small id="ver"></small></h1><div class="hdr"><button class="primary" id="btnConn">Connect</button><button class="small" id="bSleep">Sleep 💤</button></div></header>
 
 <section id="secHello">
-  <p class="note" id="connState">Not connected. Use Chrome on Android or a laptop, with Bluetooth on. Only one device can be connected to the puck at a time.</p>
+  <p class="note" id="connState">Not connected. Chrome on Android or a laptop, Bluetooth on.</p>
   <div id="pinBox" class="hide"><input id="pin" type="password" inputmode="numeric" placeholder="Bluetooth PIN" autocomplete="off"><button id="btnPin">OK</button></div>
 </section>
 
@@ -88,9 +88,9 @@ summary{font:500 .74rem var(--mono);text-transform:uppercase;letter-spacing:.08e
   <h2>Theme</h2>
   <div class="themes" id="themes"></div>
   <h2>Beat sensitivity</h2>
-  <label class="sl"><div class="top"><span>How easily it finds a beat</span><b id="vSens">-</b></div><input type="range" id="sens" min="0" max="1" step="0.025"><div class="help">Higher finds the beat in quiet, slow or far-away music. From N56 a quiet room stays on the normal setting whatever this is set to (level under about -50 dB; setting quietdb). Normal is 38%.</div></label>
+  <label class="sl"><div class="top"><span>How easily it finds a beat</span><b id="vSens">-</b></div><input type="range" id="sens" min="0" max="1" step="0.025"><div class="help">Higher finds fainter beats. Normal is 38%.</div></label>
   <h2>Smoothness</h2>
-  <label class="sl"><div class="top"><span>How softly the lights change</span><b id="vSmooth">-</b></div><input type="range" id="smoothS" min="0" max="1" step="0.05"><div class="help">0% lets every light change instantly. Higher makes changes softer and slower: at 100% a light takes a fifth of a second to go from dark to full. Normal is 50%. Needs firmware N57 or later.</div></label>
+  <label class="sl"><div class="top"><span>How softly the lights change</span><b id="vSmooth">-</b></div><input type="range" id="smoothS" min="0" max="1" step="0.05"><div class="help">Higher is softer and slower. Normal is 50%.</div></label>
   <h2>One-shot effects</h2>
   <div class="row"><button data-btn="11">Flash</button><button data-btn="15">Strobe</button><button data-btn="19">Fade</button></div>
 </section>
@@ -116,13 +116,13 @@ summary{font:500 .74rem var(--mono);text-transform:uppercase;letter-spacing:.08e
   </details>
   <details><summary>Music from the laptop</summary>
     <div class="row"><button id="bFeedOn">Feed on</button><button id="bFeedOff">Feed off</button></div>
-    <p class="note">For loud venues: the laptop sends what Traktor plays over Wi-Fi and the puck follows that in place of its microphone. Feed on makes the puck join the saved Wi-Fi now and after every start, and wait for the laptop (run puck_feed.py there). "Sound from" at the top shows what it is listening to. If the laptop stops, the puck is back on its microphone at once. Turn Feed off before updating the firmware.</p>
+    <p class="note">The laptop sends what Traktor plays over Wi-Fi in place of the mic.</p>
   </details>
   <details id="dConsole"><summary>Console</summary>
     <div class="row"><button id="bNlog">Download log</button><button id="bNlogHour">Last hour only</button></div>
-    <p class="note" id="nlState">The puck writes one line a second about what it heard (tempo, loudness, overload, sections). This saves it as a file to send to Claude.</p>
+    <p class="note" id="nlState">One line a second of what the puck heard, as a file.</p>
     <div class="row"><button id="bRec">Record 90 s</button><button id="bMic">Download recording</button></div>
-    <p class="note" id="micState">Record 90 s stores what the mic hears on the puck (lost if the puck sleeps, restarts or is updated). Download saves it as a .wav file on this phone. About 4 minutes for 90 s; keep this page open and the phone near the puck.</p>
+    <p class="note" id="micState">Stored on the puck until it sleeps, restarts or updates.</p>
     <div id="log"></div>
     <div class="row"><input id="cmd" type="text" placeholder="command, e.g. stat" autocapitalize="off" autocomplete="off" style="flex:3"><button id="bSend" style="flex:1">Send</button></div>
   </details>

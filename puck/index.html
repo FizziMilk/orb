@@ -73,6 +73,23 @@ summary{font:500 .74rem var(--mono);text-transform:uppercase;letter-spacing:.08e
   <h2 style="display:flex;justify-content:space-between;align-items:center"><span>Tint <b id="vTint">default</b></span><span><button class="small" id="bTintDef">Default</button> <button class="small" id="bTintSave">Save</button></span></h2>
   <label class="sl"><input type="range" id="tint" min="-180" max="180" step="5" value="0"></label>
   <div style="font-size:.78rem;color:var(--muted);margin:-6px 0 8px">Shifts this theme's colours. Kept only if you press Save.</div>
+  <details id="preBox"><summary style="cursor:pointer;margin:4px 0 10px">Edit this theme</summary>
+  <div class="row" style="justify-content:flex-end;margin-bottom:4px"><button class="small" id="bPreDef">Default</button><button class="small" id="bPreSave">Save</button><button class="small" id="bPreCopy">Copy code</button><button class="small" id="bPrePaste">Paste code</button></div>
+  <h2>Kick size <b id="vPkick">-</b></h2>
+  <label class="sl"><input type="range" id="pkick" min="0" max="2" step="0.05" value="1"></label>
+  <div style="font-size:.78rem;color:var(--muted);margin:-6px 0 8px">How far this theme moves on each kick.</div>
+  <h2>Speed <b id="vPspeed">-</b></h2>
+  <label class="sl"><input type="range" id="pspeed" min="0" max="3" step="0.05" value="1"></label>
+  <div style="font-size:.78rem;color:var(--muted);margin:-6px 0 8px">How fast its colours drift.</div>
+  <h2>Shadows <b id="vPshade">-</b></h2>
+  <label class="sl"><input type="range" id="pshade" min="0" max="1" step="0.05" value="0"></label>
+  <div style="font-size:.78rem;color:var(--muted);margin:-6px 0 8px">How dark the drifting shadows get.</div>
+  <h2>Kick style</h2>
+  <div class="row" id="pbeat"><button class="small" data-b="0">Bounce</button><button class="small" data-b="1">Sides</button><button class="small" data-b="2">Breath</button><button class="small" data-b="3">Swing</button><button class="small" data-b="4">Dim</button></div>
+  <h2>Colours</h2>
+  <div class="row" id="pcols"><input type="color" data-c="0"><input type="color" data-c="1"><input type="color" data-c="2"><input type="color" data-c="3"></div>
+  <div style="font-size:.78rem;color:var(--muted);margin:-6px 0 8px">From the cool end to the hot end. Kept only if you press Save.</div>
+  </details>
   <h2>Where is the puck</h2>
   <div class="row" id="places"><button data-p="desk">Stage</button><button data-p="behind">Distant</button><button data-p="home">Home</button></div>
   <div id="placeHelp" style="font-size:.78rem;color:var(--muted);margin:-6px 0 8px"></div>
@@ -228,6 +245,8 @@ function onLine(l){
   if(l.startsWith('hello puck ')){ $('ver').textContent=l.slice(11); $('main').classList.remove('hide'); loadAll(); checkOnline(); return; }
   if(collecting){ if(l==='end'){ const c=collecting; collecting=null; buildSettings(c); return; } const m=l.match(/^(\w+) (-?[\d.]+)\s*(?:\((.*)\))?$/); if(m){ collecting.push(m[1]); S[m[1]]=parseFloat(m[2]); if(m[3]) help[m[1]]=m[3]; } return; }
   if(l.startsWith('stat ')) return onStat(l);
+  { const mp=l.match(/^preset \d+ (-?[\d.]+) ([\d.]+) ([\d.]+) ([\d.]+) (\d) ([0-9a-f]{6}) ([0-9a-f]{6}) ([0-9a-f]{6}) ([0-9a-f]{6})$/); if(mp){ P={code:l, kick:+mp[2], speed:+mp[3], shade:+mp[4], beat:+mp[5], col:mp.slice(6,10)}; S.tint=parseFloat(mp[1]); tintShow(); preShow(); return; }
+    if(l==='ok preset saved'||l.startsWith('preset:')){ log(l); return; } }
   { const mt=l.match(/^tint (-?[\d.]+)$/); if(mt){ S.tint=parseFloat(mt[1]); tintShow(); return; } }
   let m=l.match(/^(\w+) (-?[\d.]+)$/); if(m && (m[1] in S)){ S[m[1]]=parseFloat(m[2]); reflect(m[1]); return; }
   m=l.match(/^theme (.+)$/); if(m){ const i=PALETTES.findIndex(p=>p[0]===m[1]); if(i>=0){ S.theme=i; S.lamp=0; S.move=0; reflectAll(); } return; }
@@ -235,7 +254,7 @@ function onLine(l){
   if(l==='remote: lamp on'){ S.lamp=1; reflect('lamp'); } if(l==='remote: lamp off'){ S.lamp=0; reflect('lamp'); }
 }
 function poll(){ quietStat++; send('stat',true); }
-function loadAll(){ collecting=[]; send('get',true); send('tint',true); clearInterval(statTimer); statTimer=setInterval(()=>{ if(authed && !document.hidden && !collecting && !up && !mic) poll(); },4000); setTimeout(poll,600); }
+function loadAll(){ collecting=[]; send('get',true); send('tint',true); send('preset',true); clearInterval(statTimer); statTimer=setInterval(()=>{ if(authed && !document.hidden && !collecting && !up && !mic) poll(); },4000); setTimeout(poll,600); }
 function onStat(l){
   const g=(re)=>{ const m=l.match(re); return m?m[1]:'-'; };
   $('sMode').textContent=g(/mode (\w+)/); $('sBpm').textContent=g(/beat ([^,]+)/); $('sMa').textContent=g(/LEDs ([^,]+)/);
@@ -357,6 +376,16 @@ async function runUpdate(){
   }catch(e){ fwSay('Update failed: '+e.message+'. The puck keeps its old version.','bad'); }
   up=null; $('bUpdate').disabled=false; if(lock) try{ lock.release(); }catch(e){}
 }
+let P=null;
+function preShow(){ if(!P) return; $('pkick').value=P.kick; $('vPkick').textContent=Math.round(P.kick*100)+'%'; $('pspeed').value=P.speed; $('vPspeed').textContent=Math.round(P.speed*100)+'%'; $('pshade').value=P.shade; $('vPshade').textContent=Math.round(P.shade*100)+'%';
+  $('pbeat').querySelectorAll('button').forEach(b=>b.classList.toggle('on',+b.dataset.b===P.beat)); $('pcols').querySelectorAll('input').forEach(i=>{ i.value='#'+P.col[+i.dataset.c]; }); }
+{ for(const k of ['pkick','pspeed','pshade']){ let t=null; $(k).addEventListener('input',()=>{ if(P){ P[k.slice(1)]=parseFloat($(k).value); preShow(); } clearTimeout(t); t=setTimeout(()=>send(k+' '+$(k).value),100); }); }
+  $('pbeat').querySelectorAll('button').forEach(b=>b.onclick=()=>send('pbeat '+b.dataset.b));
+  $('pcols').querySelectorAll('input').forEach(i=>{ let t=null; i.addEventListener('input',()=>{ clearTimeout(t); t=setTimeout(()=>send('pcol '+i.dataset.c+' '+i.value.slice(1)),120); }); });
+  $('bPreDef').onclick=()=>send('presetreset');
+  $('bPreSave').onclick=()=>send('presetsave');
+  $('bPreCopy').onclick=async()=>{ if(!P) return; try{ await navigator.clipboard.writeText(P.code); log('copied: '+P.code); }catch(e){ log(P.code); } };
+  $('bPrePaste').onclick=async()=>{ let c=''; try{ c=await navigator.clipboard.readText(); }catch(e){} if(!c) c=prompt('Preset code')||''; c=c.trim(); if(/^preset /.test(c)) send(c); else if(c) log('That is not a preset code'); }; }
 function tintShow(){ const v=Math.round(S.tint||0); $('tint').value=v; $('vTint').textContent=v===0?'default':(v>0?'+':'')+v; }
 { let t=null; $('tint').addEventListener('input',()=>{ S.tint=parseFloat($('tint').value); tintShow(); clearTimeout(t); t=setTimeout(()=>send('tint '+S.tint),100); });
   $('bTintDef').onclick=()=>{ S.tint=0; tintShow(); send('tint 0'); };
@@ -367,7 +396,7 @@ function saveSoon(){ clearTimeout(saveTimer); saveTimer=setTimeout(()=>send('sav
 const ORDER=[1,4,8, 7,3,9, 2,10,6, 5,0,11];   // grid place -> theme: laid out like the remote's colour buttons (warm column, green column, blue column)
 ORDER.forEach((i,g)=>{ const p=PALETTES[i], b=document.createElement('button'), c=p[1].map(x=>'rgb('+x.join(',')+')'); b.dataset.th=i;
   b.innerHTML='<div class="sw" style="background:linear-gradient(90deg,'+c.join(',')+')"></div><div class="nm"></div>'; b.querySelector('.nm').textContent=p[0];
-  b.onclick=()=>{ if(Math.round(S.theme)===i && !(S.lamp>0.5)){ send('btn '+(8+Math.floor(g/3)*4+g%3)); } else { send('theme '+i); send('lamp 0'); send('move 0'); send('auto 0'); send('tint'); S.theme=i; S.lamp=0; S.move=0; reflectAll(); saveSoon(); } };
+  b.onclick=()=>{ if(Math.round(S.theme)===i && !(S.lamp>0.5)){ send('btn '+(8+Math.floor(g/3)*4+g%3)); } else { send('theme '+i); send('lamp 0'); send('move 0'); send('auto 0'); send('tint'); send('preset'); S.theme=i; S.lamp=0; S.move=0; reflectAll(); saveSoon(); } };
   $('themes').appendChild(b); });
 for(const b of $('modes').children) b.onclick=()=>{ if(b.dataset.m==='lamp'){ S.lamp=S.lamp>0.5?0:1; send('lamp '+S.lamp); } else { S.mode=+b.dataset.m; S.lamp=0; send('lamp 0'); send('mode '+S.mode); } reflect('mode'); reflect('theme'); saveSoon(); };
 for(const b of $('variants').children) b.onclick=()=>{ S.move=+b.dataset.v; send('move '+S.move); reflect('move'); };

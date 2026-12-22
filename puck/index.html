@@ -70,6 +70,9 @@ summary{font:500 .74rem var(--mono);text-transform:uppercase;letter-spacing:.08e
   <div class="row" style="justify-content:center"><button id="bOn" style="flex:0 1 36%">On</button><button id="bOff" style="flex:0 1 36%">Off</button></div>
   <h2>Theme</h2>
   <div class="themes" id="themes"></div>
+  <h2 style="display:flex;justify-content:space-between;align-items:center"><span>Tint <b id="vTint">default</b></span><span><button class="small" id="bTintDef">Default</button> <button class="small" id="bTintSave">Save</button></span></h2>
+  <label class="sl"><input type="range" id="tint" min="-180" max="180" step="5" value="0"></label>
+  <div style="font-size:.78rem;color:var(--muted);margin:-6px 0 8px">Shifts this theme's colours. Kept only if you press Save.</div>
   <h2>Where is the puck</h2>
   <div class="row" id="places"><button data-p="desk">Stage</button><button data-p="behind">Distant</button><button data-p="home">Home</button></div>
   <div id="placeHelp" style="font-size:.78rem;color:var(--muted);margin:-6px 0 8px"></div>
@@ -223,13 +226,14 @@ function onLine(l){
   if(l.startsWith('hello puck ')){ $('ver').textContent=l.slice(11); $('main').classList.remove('hide'); loadAll(); checkOnline(); return; }
   if(collecting){ if(l==='end'){ const c=collecting; collecting=null; buildSettings(c); return; } const m=l.match(/^(\w+) (-?[\d.]+)\s*(?:\((.*)\))?$/); if(m){ collecting.push(m[1]); S[m[1]]=parseFloat(m[2]); if(m[3]) help[m[1]]=m[3]; } return; }
   if(l.startsWith('stat ')) return onStat(l);
+  { const mt=l.match(/^tint (-?[\d.]+)$/); if(mt){ S.tint=parseFloat(mt[1]); tintShow(); return; } }
   let m=l.match(/^(\w+) (-?[\d.]+)$/); if(m && (m[1] in S)){ S[m[1]]=parseFloat(m[2]); reflect(m[1]); return; }
   m=l.match(/^theme (.+)$/); if(m){ const i=PALETTES.findIndex(p=>p[0]===m[1]); if(i>=0){ S.theme=i; S.lamp=0; S.move=0; reflectAll(); } return; }
   m=l.match(/^remote: alternate (\d)/); if(m){ S.move=+m[1]; reflect('move'); return; }
   if(l==='remote: lamp on'){ S.lamp=1; reflect('lamp'); } if(l==='remote: lamp off'){ S.lamp=0; reflect('lamp'); }
 }
 function poll(){ quietStat++; send('stat',true); }
-function loadAll(){ collecting=[]; send('get',true); clearInterval(statTimer); statTimer=setInterval(()=>{ if(authed && !document.hidden && !collecting && !up && !mic) poll(); },4000); setTimeout(poll,600); }
+function loadAll(){ collecting=[]; send('get',true); send('tint',true); clearInterval(statTimer); statTimer=setInterval(()=>{ if(authed && !document.hidden && !collecting && !up && !mic) poll(); },4000); setTimeout(poll,600); }
 function onStat(l){
   const g=(re)=>{ const m=l.match(re); return m?m[1]:'-'; };
   $('sMode').textContent=g(/mode (\w+)/); $('sBpm').textContent=g(/beat ([^,]+)/); $('sMa').textContent=g(/LEDs ([^,]+)/);
@@ -350,13 +354,17 @@ async function runUpdate(){
   }catch(e){ fwSay('Update failed: '+e.message+'. The puck keeps its old version.','bad'); }
   up=null; $('bUpdate').disabled=false; if(lock) try{ lock.release(); }catch(e){}
 }
+function tintShow(){ const v=Math.round(S.tint||0); $('tint').value=v; $('vTint').textContent=v===0?'default':(v>0?'+':'')+v; }
+{ let t=null; $('tint').addEventListener('input',()=>{ S.tint=parseFloat($('tint').value); tintShow(); clearTimeout(t); t=setTimeout(()=>send('tint '+S.tint),100); });
+  $('bTintDef').onclick=()=>{ S.tint=0; tintShow(); send('tint 0'); };
+  $('bTintSave').onclick=()=>{ send('tint '+(S.tint||0)); send('tintsave'); }; }
 function saveSoon(){ clearTimeout(saveTimer); saveTimer=setTimeout(()=>send('save'),2500); }
 
 // theme buttons (the same as the remote's colour buttons: remote button number = 8 + row*4 + column)
 const ORDER=[1,4,8, 7,3,9, 2,10,6, 5,0,11];   // grid place -> theme: laid out like the remote's colour buttons (warm column, green column, blue column)
 ORDER.forEach((i,g)=>{ const p=PALETTES[i], b=document.createElement('button'), c=p[1].map(x=>'rgb('+x.join(',')+')'); b.dataset.th=i;
   b.innerHTML='<div class="sw" style="background:linear-gradient(90deg,'+c.join(',')+')"></div><div class="nm"></div>'; b.querySelector('.nm').textContent=p[0];
-  b.onclick=()=>{ if(Math.round(S.theme)===i && !(S.lamp>0.5)){ send('btn '+(8+Math.floor(g/3)*4+g%3)); } else { send('theme '+i); send('lamp 0'); send('move 0'); S.theme=i; S.lamp=0; S.move=0; reflectAll(); saveSoon(); } };
+  b.onclick=()=>{ if(Math.round(S.theme)===i && !(S.lamp>0.5)){ send('btn '+(8+Math.floor(g/3)*4+g%3)); } else { send('theme '+i); send('lamp 0'); send('move 0'); send('tint'); S.theme=i; S.lamp=0; S.move=0; reflectAll(); saveSoon(); } };
   $('themes').appendChild(b); });
 for(const b of $('modes').children) b.onclick=()=>{ if(b.dataset.m==='lamp'){ S.lamp=S.lamp>0.5?0:1; send('lamp '+S.lamp); } else { S.mode=+b.dataset.m; S.lamp=0; send('lamp 0'); send('mode '+S.mode); } reflect('mode'); reflect('theme'); saveSoon(); };
 for(const b of $('variants').children) b.onclick=()=>{ S.move=+b.dataset.v; send('move '+S.move); reflect('move'); };

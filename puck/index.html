@@ -89,6 +89,10 @@ summary{font:500 .74rem var(--mono);text-transform:uppercase;letter-spacing:.08e
   <div style="font-size:.78rem;color:var(--muted);margin:-6px 0 8px">For this theme only. Far left = same as all, far right = never.</div>
   <h2>Kick style</h2>
   <div class="row" id="pbeat"><button class="small" data-b="0">Bounce</button><button class="small" data-b="1">Sides</button><button class="small" data-b="2">Breath</button><button class="small" data-b="3">Swing</button><button class="small" data-b="4">Dim</button><button class="small" data-b="5">Band</button><button class="small" data-b="6">Line</button></div>
+  <h2>Clap style</h2>
+  <div class="row" id="pclap"><button class="small" data-b="0">Spot</button><button class="small" data-b="1">Spark</button><button class="small" data-b="2">Ripple</button><button class="small" data-b="3">Top glow</button><button class="small" data-b="4">None</button></div>
+  <h2>Drop style</h2>
+  <div class="row" id="pdrop"><button class="small" data-b="0">Swell</button><button class="small" data-b="1">Hot colours</button><button class="small" data-b="2">Band storm</button></div>
   <h2>Colours</h2>
   <div class="row" id="pcols"><input type="color" data-c="0"><input type="color" data-c="1"><input type="color" data-c="2"><input type="color" data-c="3"></div>
   <div style="font-size:.78rem;color:var(--muted);margin:-6px 0 8px">From the cool end to the hot end. Kept only if you press Save.</div>
@@ -248,7 +252,7 @@ function onLine(l){
   if(l.startsWith('hello puck ')){ $('ver').textContent=l.slice(11); $('main').classList.remove('hide'); loadAll(); checkOnline(); return; }
   if(collecting){ if(l==='end'){ const c=collecting; collecting=null; buildSettings(c); return; } const m=l.match(/^(\w+) (-?[\d.]+)\s*(?:\((.*)\))?$/); if(m){ collecting.push(m[1]); S[m[1]]=parseFloat(m[2]); if(m[3]) help[m[1]]=m[3]; } return; }
   if(l.startsWith('stat ')) return onStat(l);
-  { const mp=l.match(/^preset \d+ (-?[\d.]+) ([\d.]+) ([\d.]+) ([\d.]+) (\d) ([0-9a-f]{6}) ([0-9a-f]{6}) ([0-9a-f]{6}) ([0-9a-f]{6})(?: (-?[\d.]+))?$/); if(mp){ P={code:l, kick:+mp[2], speed:+mp[3], shade:+mp[4], beat:+mp[5], col:mp.slice(6,10), half:mp[10]===undefined?-1:+mp[10]}; S.tint=parseFloat(mp[1]); tintShow(); preShow(); return; }
+  { const mp=l.match(/^preset \d+ (-?[\d.]+) ([\d.]+) ([\d.]+) ([\d.]+) (\d) ([0-9a-f]{6}) ([0-9a-f]{6}) ([0-9a-f]{6}) ([0-9a-f]{6})(?: (-?[\d.]+))?(?: (\d) (\d))?$/); if(mp){ P={code:l, kick:+mp[2], speed:+mp[3], shade:+mp[4], beat:+mp[5], col:mp.slice(6,10), half:mp[10]===undefined?-1:+mp[10], clap:+(mp[11]||0), drop:+(mp[12]||0)}; S.tint=parseFloat(mp[1]); tintShow(); preShow(); return; }
     if(l==='ok preset saved'||l.startsWith('preset:')){ log(l); return; } }
   { const mt=l.match(/^tint (-?[\d.]+)$/); if(mt){ S.tint=parseFloat(mt[1]); tintShow(); return; } }
   let m=l.match(/^(\w+) (-?[\d.]+)$/); if(m && (m[1] in S)){ S[m[1]]=parseFloat(m[2]); reflect(m[1]); return; }
@@ -382,10 +386,12 @@ async function runUpdate(){
 let P=null;
 function preShow(){ if(!P) return; $('pkick').value=P.kick; $('vPkick').textContent=Math.round(P.kick*100)+'%'; $('pspeed').value=P.speed; $('vPspeed').textContent=Math.round(P.speed*100)+'%'; $('pshade').value=P.shade; $('vPshade').textContent=Math.round(P.shade*100)+'%';
   { const h=P.half; $('phalf').value=h<0?95:h<60?200:Math.max(100,h); $('vPhalf').textContent=h<0?'same as all':h<60?'never':Math.round(h)+' BPM'; }
-  $('pbeat').querySelectorAll('button').forEach(b=>b.classList.toggle('on',+b.dataset.b===P.beat)); $('pcols').querySelectorAll('input').forEach(i=>{ i.value='#'+P.col[+i.dataset.c]; }); }
+  $('pbeat').querySelectorAll('button').forEach(b=>b.classList.toggle('on',+b.dataset.b===P.beat)); $('pclap').querySelectorAll('button').forEach(b=>b.classList.toggle('on',+b.dataset.b===P.clap)); $('pdrop').querySelectorAll('button').forEach(b=>b.classList.toggle('on',+b.dataset.b===P.drop)); $('pcols').querySelectorAll('input').forEach(i=>{ i.value='#'+P.col[+i.dataset.c]; }); }
 { for(const k of ['pkick','pspeed','pshade']){ let t=null; $(k).addEventListener('input',()=>{ if(P){ P[k.slice(1)]=parseFloat($(k).value); preShow(); } clearTimeout(t); t=setTimeout(()=>send(k+' '+$(k).value),100); }); }
   { let t=null; $('phalf').addEventListener('input',()=>{ const q=+$('phalf').value, v=q<=95?-1:q>=200?0:q; if(P){ P.half=v; preShow(); } clearTimeout(t); t=setTimeout(()=>send('phalf '+v),100); }); }
   $('pbeat').querySelectorAll('button').forEach(b=>b.onclick=()=>send('pbeat '+b.dataset.b));
+  $('pclap').querySelectorAll('button').forEach(b=>b.onclick=()=>send('pclap '+b.dataset.b));
+  $('pdrop').querySelectorAll('button').forEach(b=>b.onclick=()=>send('pdrop '+b.dataset.b));
   $('pcols').querySelectorAll('input').forEach(i=>{ let t=null; i.addEventListener('input',()=>{ clearTimeout(t); t=setTimeout(()=>send('pcol '+i.dataset.c+' '+i.value.slice(1)),120); }); });
   $('bPreDef').onclick=()=>send('presetreset');
   $('bPreSave').onclick=()=>send('presetsave');

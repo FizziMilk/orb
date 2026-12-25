@@ -30,6 +30,7 @@ h2{font:500 .72rem/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;co
 .stat .wide{grid-column:1/-1}
 .row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
 .row>button{flex:1 1 0;min-width:0}
+.row.wrap>button{flex:1 1 auto;min-width:max-content}
 .themes{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
 .themes button{padding:0;display:flex;flex-direction:column;align-items:stretch;text-align:left;min-height:64px}
 .themes .sw{height:26px}
@@ -75,7 +76,8 @@ summary{font:500 .74rem var(--mono);text-transform:uppercase;letter-spacing:.08e
   <div class="row"><button class="small" id="bLabKeep">Keep</button><button class="small" id="bLabDrop">Drop</button><button class="small" id="bLabCopy">Copy results</button></div>
   <div id="labMarks" style="font-size:.78rem;color:var(--muted);margin:-2px 0 8px"></div>
   <h2>Sound</h2>
-  <div class="row" id="labSrc"><button class="small" data-b="0">Test rhythm</button><button class="small" data-b="1">Music</button><button class="small" id="bLabDbl">Double kick</button><button class="small" id="bLabExtra">Extra hits</button><button class="small" id="bLabHalf">Half time</button><button class="small" id="bLabHats">Hats</button><button class="small" id="bLabHold">Hold colours</button><button class="small" id="bLabRecall">Recall held</button><button class="small" id="bLabGo">Drop now</button><button class="small" id="bLabBrkLen">Breakdown 8</button></div>
+  <div class="row wrap" id="labSrc"><button class="small" data-b="0">Test rhythm</button><button class="small" data-b="1">Music</button><button class="small" id="bLabDbl">Double kick</button><button class="small" id="bLabExtra">Extra hits</button><button class="small" id="bLabHalf">Half time</button><button class="small" id="bLabHats">Hats</button><button class="small" id="bLabBrkLen">Breakdown 8</button></div>
+  <div class="row wrap"><button class="small" id="bLabHold">Hold colours</button><button class="small" id="bLabRecall">Recall held</button><button class="small" id="bLabGo">Drop now</button></div>
   <h2>Tempo <b id="vLabBpm">-</b></h2>
   <label class="sl"><input type="range" id="labbpm" min="60" max="200" step="1" value="130"></label>
   <div style="font-size:.78rem;color:var(--muted);margin:-6px 0 8px">Of the test rhythm.</div>

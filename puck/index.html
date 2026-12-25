@@ -68,12 +68,28 @@ summary{font:500 .74rem var(--mono);text-transform:uppercase;letter-spacing:.08e
 <div id="main" class="hide">
 <section>
   <div class="row" style="justify-content:center"><button id="bOn" style="flex:0 1 36%">On</button><button id="bOff" style="flex:0 1 36%">Off</button></div>
+  <h2 style="display:flex;justify-content:space-between;align-items:center"><span>Lab</span><button class="small" id="bLab">Off</button></h2>
+  <div id="labBox" class="hide">
+  <h2 style="display:flex;justify-content:space-between;align-items:center"><span>Kick shape <b id="vLabKick">-</b></span><span><button class="small" id="bLabPrev">Previous</button> <button class="small" id="bLabNext">Next</button></span></h2>
+  <div class="row"><button class="small" id="bLabKeep">Keep</button><button class="small" id="bLabDrop">Drop</button><button class="small" id="bLabCopy">Copy results</button></div>
+  <div id="labMarks" style="font-size:.78rem;color:var(--muted);margin:-2px 0 8px"></div>
+  <h2>Sound</h2>
+  <div class="row" id="labSrc"><button class="small" data-b="0">Test rhythm</button><button class="small" data-b="1">Music</button><button class="small" id="bLabDbl">Double kick</button></div>
+  <h2>Tempo <b id="vLabBpm">-</b></h2>
+  <label class="sl"><input type="range" id="labbpm" min="60" max="200" step="1" value="130"></label>
+  <div style="font-size:.78rem;color:var(--muted);margin:-6px 0 8px">Of the test rhythm.</div>
+  <h2>Depth <b id="vLabDepth">-</b></h2>
+  <label class="sl"><input type="range" id="labdepth" min="0" max="1" step="0.05" value="0.9"></label>
+  <div style="font-size:.78rem;color:var(--muted);margin:-6px 0 8px">How dark the kick goes. Colours come from the theme below.</div>
+  <h2>Music from the laptop</h2>
+  <div class="row"><button class="small" id="bLabFeedOn">Feed on</button><button class="small" id="bLabFeedOff">Feed off</button></div>
+  </div>
   <h2>Theme</h2>
   <div class="themes" id="themes"></div>
   <h2 style="display:flex;justify-content:space-between;align-items:center"><span>Tint <b id="vTint">default</b></span><span><button class="small" id="bTintDef">Default</button> <button class="small" id="bTintSave">Save</button></span></h2>
   <label class="sl"><input type="range" id="tint" min="-180" max="180" step="5" value="0"></label>
   <div style="font-size:.78rem;color:var(--muted);margin:-6px 0 8px">Shifts this theme's colours. Kept only if you press Save.</div>
-  <details id="preBox"><summary style="cursor:pointer;margin:4px 0 10px">Lab: edit this theme</summary>
+  <details id="preBox"><summary style="cursor:pointer;margin:4px 0 10px">Edit this theme</summary>
   <div class="row" style="justify-content:flex-end;margin-bottom:4px"><button class="small" id="bPreDef">Default</button><button class="small" id="bPreSave">Save</button><button class="small" id="bPreCopy">Copy code</button><button class="small" id="bPrePaste">Paste code</button></div>
   <h2>Kick size <b id="vPkick">-</b></h2>
   <label class="sl"><input type="range" id="pkick" min="0" max="2" step="0.05" value="1"></label>
@@ -96,9 +112,6 @@ summary{font:500 .74rem var(--mono);text-transform:uppercase;letter-spacing:.08e
   <h2>Colours</h2>
   <div class="row" id="pcols"><input type="color" data-c="0"><input type="color" data-c="1"><input type="color" data-c="2"><input type="color" data-c="3"></div>
   <div style="font-size:.78rem;color:var(--muted);margin:-6px 0 8px">From the cool end to the hot end. Kept only if you press Save.</div>
-  <h2 style="display:flex;justify-content:space-between;align-items:center"><span>Kept <b id="vKept">0</b></span><span><button class="small" id="bKeep">Keep this</button> <button class="small" id="bKeptCopy">Copy kept</button> <button class="small" id="bKeptClear">Clear</button></span></h2>
-  <div id="keptList" style="font-size:.78rem;margin:0 0 8px"></div>
-  <div style="font-size:.78rem;color:var(--muted);margin:-2px 0 8px">Combinations you liked. Tap one to load it.</div>
   </details>
   <h2>Where is the puck</h2>
   <div class="row" id="places"><button data-p="desk">Stage</button><button data-p="behind">Distant</button><button data-p="home">Home</button></div>
@@ -163,7 +176,7 @@ summary{font:500 .74rem var(--mono);text-transform:uppercase;letter-spacing:.08e
 <script>
 const NUS='6e400001-b5a3-f393-e0a9-e50e24dcca9e', RX='6e400002-b5a3-f393-e0a9-e50e24dcca9e', TX='6e400003-b5a3-f393-e0a9-e50e24dcca9e', OTA='6e400004-b5a3-f393-e0a9-e50e24dcca9e';
 const VARIANTS={'horror disco':['Horror disco variant','Spots','Sweep'],'magas':['Magas variant','Pulse','Spark'],'ultraviolet':['Ultraviolet variant','Spins','Minion','Sim mist'],'red room':['Red room variant','Tilt','Upside down','Walk (test)']};
-const RANGES={"bright": [0.05, 1.0], "theme": [0.0, 11.0], "lamp": [0.0, 1.0], "lampsolid": [0.0, 1.0], "lamphue": [0.0, 1.0], "lampsat": [0.0, 1.0], "mode": [0.0, 2.0], "musicin": [0.0, 10.0], "beatmem": [0.0, 600.0], "stopdb": [0.0, 60.0], "musicout": [2.0, 120.0], "swell": [0.0, 1.0], "flow": [0.0, 4.0], "dipdepth": [0.0, 1.0], "hypebrk": [0.0, 64.0], "halfhype": [0.0, 256.0], "vwslide": [0.0, 0.3], "hdspark": [0.0, 1.0], "dipfull": [0.0, 1.0], "dipms": [60.0, 700.0], "diptilt": [0.0, 300.0], "dipsmear": [0.0, 300.0], "dipheat": [0.0, 0.5], "bstyle": [0.0, 4.0], "grow": [0.0, 1.0], "shade": [0.0, 2.0], "probe": [0.0, 3.0], "probeled": [0.0, 96.0], "probecol": [0.0, 5.0], "probew": [0.3, 4.0], "probebg": [0.0, 1.0], "lift": [0.0, 2.0], "lead": [0.0, 80.0], "micalign": [0.0, 1.0], "feedlag": [0.0, 200.0], "kickfeel": [0.0, 1.0], "move": [0.0, 3.0], "tempoflow": [0.0, 1.0], "topbg": [0.0, 1.0], "roomgate": [0.0, 20.0], "roomrange": [3.0, 30.0], "loudrange": [3.0, 30.0], "live": [0.0, 2.0], "fill": [0.0, 1.0], "topsolid": [0.0, 1.0], "topfrom": [0.0, 1.0], "gate": [-90.0, -20.0], "dimfloor": [0.0, 0.6], "dimcap": [0.4, 1.0], "fillrise": [0.05, 1.5], "uvfog": [0.0, 2.0], "uvband": [0.0, 1.0], "chop": [0.0, 250.0], "hddip": [0.0, 20.0], "brkdb": [3.0, 15.0], "itdip": [0.0, 20.0], "vwwave": [0.0, 0.3], "vwjump": [0.0, 0.6], "frjump": [0.0, 0.6], "mgjump": [0.0, 25.0], "audrop": [0.0, 0.7], "bobhalf": [0.0, 200.0], "auto": [0.0, 1.0], "irstrict": [0.0, 1.0], "nlfull": [0.0, 1.0], "uvdip": [0.0, 20.0], "uvmelhue": [0.0, 360.0], "uvtophue": [0.0, 360.0], "uvdrophue": [0.0, 360.0], "rrturn": [-2.0, 2.0], "rrwave": [0.0, 0.3], "hdobj": [0.0, 1.0], "guard": [0.0, 1.0], "rrpluck": [0.0, 2.0], "vwgrad": [0.0, 1.0], "frnew": [0.0, 2.0], "vwbounce": [0.0, 1.0], "itnew": [0.0, 1.0], "mgeye": [0.0, 1.0], "hdshadow": [0.0, 1.5], "rrslow": [0.1, 1.0], "smooth": [0.0, 400.0], "confon": [0.1, 0.9], "quietdb": [-90.0, -20.0], "soft": [0.0, 1.0], "even": [0.0, 1.0], "faintwait": [0.0, 15.0], "ledma": [100.0, 2000.0], "wbg": [0.3, 1.0], "wbb": [0.3, 1.0], "ledper": [0.0, 1.0], "dither": [0.0, 1.0], "ledglobal": [1.0, 31.0], "front": [0.0, 16.0], "topofs": [-17.0, 17.0], "topdir": [-1.0, 1.0], "offsleep": [0.0, 600.0], "lowsleep": [0.0, 3.6], "log": [0.0, 1.0]}, PALETTES=[["magas", [[0, 111, 143], [0, 217, 243], [148, 249, 255], [255, 255, 255]]], ["red room", [[136, 0, 0], [202, 0, 43], [243, 52, 52], [255, 101, 71]]], ["italo amore", [[255, 65, 117], [255, 177, 65], [255, 90, 158], [255, 230, 177]]], ["horror disco", [[148, 0, 0], [217, 43, 0], [158, 210, 65], [217, 249, 158]]], ["jungle", [[0, 97, 43], [59, 186, 59], [237, 168, 0], [255, 217, 108]]], ["pearl", [[255, 230, 202], [186, 228, 255], [230, 202, 246], [186, 249, 237]]], ["vaporwave", [[148, 0, 230], [230, 65, 202], [255, 143, 65], [255, 194, 90]]], ["fire", [[177, 0, 0], [255, 123, 0], [255, 194, 65], [255, 237, 148]]], ["deep blue", [[0, 43, 148], [0, 111, 249], [0, 217, 237], [217, 249, 255]]], ["ultraviolet", [[97, 0, 177], [168, 0, 237], [224, 65, 237], [255, 158, 224]]], ["aurora", [[0, 202, 90], [0, 177, 202], [186, 65, 237], [255, 148, 210]]], ["candy cane", [[243, 0, 0], [255, 237, 220], [217, 123, 123], [255, 243, 230]]]];
+const RANGES={"bright": [0.05, 1.0], "theme": [0.0, 11.0], "lamp": [0.0, 1.0], "lampsolid": [0.0, 1.0], "lamphue": [0.0, 1.0], "lampsat": [0.0, 1.0], "mode": [0.0, 2.0], "musicin": [0.0, 10.0], "beatmem": [0.0, 600.0], "stopdb": [0.0, 60.0], "musicout": [2.0, 120.0], "swell": [0.0, 1.0], "flow": [0.0, 4.0], "dipdepth": [0.0, 1.0], "hypebrk": [0.0, 64.0], "halfhype": [0.0, 256.0], "vwslide": [0.0, 0.3], "hdspark": [0.0, 1.0], "dipfull": [0.0, 1.0], "dipms": [60.0, 700.0], "diptilt": [0.0, 300.0], "dipsmear": [0.0, 300.0], "dipheat": [0.0, 0.5], "bstyle": [0.0, 4.0], "grow": [0.0, 1.0], "shade": [0.0, 2.0], "probe": [0.0, 3.0], "probeled": [0.0, 96.0], "probecol": [0.0, 5.0], "probew": [0.3, 4.0], "probebg": [0.0, 1.0], "lift": [0.0, 2.0], "lead": [0.0, 80.0], "micalign": [0.0, 1.0], "feedlag": [0.0, 200.0], "kickfeel": [0.0, 1.0], "move": [0.0, 3.0], "tempoflow": [0.0, 1.0], "topbg": [0.0, 1.0], "roomgate": [0.0, 20.0], "roomrange": [3.0, 30.0], "loudrange": [3.0, 30.0], "live": [0.0, 2.0], "fill": [0.0, 1.0], "topsolid": [0.0, 1.0], "topfrom": [0.0, 1.0], "gate": [-90.0, -20.0], "dimfloor": [0.0, 0.6], "dimcap": [0.4, 1.0], "fillrise": [0.05, 1.5], "uvfog": [0.0, 2.0], "uvband": [0.0, 1.0], "chop": [0.0, 250.0], "hddip": [0.0, 20.0], "brkdb": [3.0, 15.0], "itdip": [0.0, 20.0], "vwwave": [0.0, 0.3], "vwjump": [0.0, 0.6], "frjump": [0.0, 0.6], "mgjump": [0.0, 25.0], "audrop": [0.0, 0.7], "bobhalf": [0.0, 200.0], "lab": [0.0, 1.0], "labsrc": [0.0, 1.0], "labbpm": [60.0, 200.0], "labkick": [0.0, 5.0], "labdepth": [0.0, 1.0], "labdbl": [0.0, 1.0], "auto": [0.0, 1.0], "irstrict": [0.0, 1.0], "nlfull": [0.0, 1.0], "uvdip": [0.0, 20.0], "uvmelhue": [0.0, 360.0], "uvtophue": [0.0, 360.0], "uvdrophue": [0.0, 360.0], "rrturn": [-2.0, 2.0], "rrwave": [0.0, 0.3], "hdobj": [0.0, 1.0], "guard": [0.0, 1.0], "rrpluck": [0.0, 2.0], "vwgrad": [0.0, 1.0], "frnew": [0.0, 2.0], "vwbounce": [0.0, 1.0], "itnew": [0.0, 1.0], "mgeye": [0.0, 1.0], "hdshadow": [0.0, 1.5], "rrslow": [0.1, 1.0], "smooth": [0.0, 400.0], "confon": [0.1, 0.9], "quietdb": [-90.0, -20.0], "soft": [0.0, 1.0], "even": [0.0, 1.0], "faintwait": [0.0, 15.0], "ledma": [100.0, 2000.0], "wbg": [0.3, 1.0], "wbb": [0.3, 1.0], "ledper": [0.0, 1.0], "dither": [0.0, 1.0], "ledglobal": [1.0, 31.0], "front": [0.0, 16.0], "topofs": [-17.0, 17.0], "topdir": [-1.0, 1.0], "offsleep": [0.0, 600.0], "lowsleep": [0.0, 3.6], "log": [0.0, 1.0]}, PALETTES=[["magas", [[0, 111, 143], [0, 217, 243], [148, 249, 255], [255, 255, 255]]], ["red room", [[136, 0, 0], [202, 0, 43], [243, 52, 52], [255, 101, 71]]], ["italo amore", [[255, 65, 117], [255, 177, 65], [255, 90, 158], [255, 230, 177]]], ["horror disco", [[148, 0, 0], [217, 43, 0], [158, 210, 65], [217, 249, 158]]], ["jungle", [[0, 97, 43], [59, 186, 59], [237, 168, 0], [255, 217, 108]]], ["pearl", [[255, 230, 202], [186, 228, 255], [230, 202, 246], [186, 249, 237]]], ["vaporwave", [[148, 0, 230], [230, 65, 202], [255, 143, 65], [255, 194, 90]]], ["fire", [[177, 0, 0], [255, 123, 0], [255, 194, 65], [255, 237, 148]]], ["deep blue", [[0, 43, 148], [0, 111, 249], [0, 217, 237], [217, 249, 255]]], ["ultraviolet", [[97, 0, 177], [168, 0, 237], [224, 65, 237], [255, 158, 224]]], ["aurora", [[0, 202, 90], [0, 177, 202], [186, 65, 237], [255, 148, 210]]], ["candy cane", [[243, 0, 0], [255, 237, 220], [217, 123, 123], [255, 243, 230]]]];
 const $=id=>document.getElementById(id);
 let txOld=null, txFn=null, dev=null, rx=null, authed=false, S={}, help={}, order=[], collecting=null, statTimer=null, writing=Promise.resolve(), saveTimer=null;
 
@@ -310,7 +323,7 @@ function buildSettings(keys){
   reflectAll();
 }
 function reflectAll(){ for(const k of order) reflect(k); reflect('theme'); }
-function reflect(k,skipSlider){
+function reflect(k,skipSlider){ if(k.startsWith('lab')){ labShow(); return; }
   const v=S[k]; if(v===undefined) return;
   const s=$('s_'+k); if(s && !skipSlider) s.value=v; const tb=$('t_'+k); if(tb) tb.classList.toggle('on', v>0.5); const o=$('v_'+k); if(o) o.textContent=fmt(k,v);
   if(k==='bright'){ $('bright').value=v; $('vBright').textContent=Math.round(v*100)+'%'; }
@@ -400,14 +413,24 @@ function preShow(){ if(!P) return; $('pkick').value=P.kick; $('vPkick').textCont
   $('bPreSave').onclick=()=>send('presetsave');
   $('bPreCopy').onclick=async()=>{ if(!P) return; try{ await navigator.clipboard.writeText(P.code); log('copied: '+P.code); }catch(e){ log(P.code); } };
   $('bPrePaste').onclick=async()=>{ let c=''; try{ c=await navigator.clipboard.readText(); }catch(e){} if(!c) c=prompt('Preset code')||''; c=c.trim(); if(/^preset /.test(c)) send(c); else if(c) log('That is not a preset code'); }; }
-const KICKN=['bounce','sides','breath','swing','dim','band','line'], CLAPN=['spot','spark','ripple','top glow','none'], DROPN=['swell','hot colours','band storm'];
-let kept=[]; try{ kept=JSON.parse(localStorage.getItem('puckKept')||'[]'); }catch(e){}
-function keptName(c){ const f=c.split(' '), t=+f[1]; return (PALETTES[t]?PALETTES[t][0]:'theme '+t)+': '+(KICKN[+f[6]]||'own kick')+', clap '+(CLAPN[+f[12]||0]||'own')+', drop '+(DROPN[+f[13]||0]||'own')+', kick '+Math.round(+f[3]*100)+'%'; }
-function keptShow(){ $('vKept').textContent=kept.length; const d=$('keptList'); d.textContent=''; kept.forEach((c,i)=>{ const r=document.createElement('div'); r.style.cssText='display:flex;justify-content:space-between;gap:8px;padding:3px 0;cursor:pointer'; const a=document.createElement('span'); a.textContent=keptName(c); a.onclick=()=>{ const t=+c.split(' ')[1]; send('theme '+t); send('lamp 0'); send('auto 0'); send(c); send('preset'); S.theme=t; S.lamp=0; reflectAll(); }; const x=document.createElement('span'); x.textContent='remove'; x.style.color='var(--muted)'; x.onclick=()=>{ kept.splice(i,1); keptStore(); }; r.append(a,x); d.append(r); }); }
-function keptStore(){ try{ localStorage.setItem('puckKept',JSON.stringify(kept)); }catch(e){} keptShow(); }
-{ $('bKeep').onclick=()=>{ if(!P) return; if(!kept.includes(P.code)) kept.push(P.code); keptStore(); };
-  $('bKeptCopy').onclick=async()=>{ const t=kept.map(c=>keptName(c)+'\n'+c).join('\n'); if(!t) return; try{ await navigator.clipboard.writeText(t); log('copied '+kept.length+' kept'); }catch(e){ log(t); } };
-  $('bKeptClear').onclick=()=>{ if(kept.length && confirm('Remove all kept combinations?')){ kept=[]; keptStore(); } }; keptShow(); }
+const LABK=['Dim','Dip from the top','Band down','Jump up','Dim and turn','Dim and wobble'];
+let labMarks={}; try{ labMarks=JSON.parse(localStorage.getItem('puckLabMarks')||'{}'); }catch(e){}
+function labShow(){ const on=S.lab>0.5, k=Math.round(S.labkick||0); $('bLab').textContent=on?'On':'Off'; $('bLab').classList.toggle('on',on); $('labBox').classList.toggle('hide',!on);
+  $('vLabKick').textContent=(k+1)+' of '+LABK.length+': '+LABK[k]; $('labSrc').querySelectorAll('button[data-b]').forEach(b=>b.classList.toggle('on',+b.dataset.b===Math.round(S.labsrc||0))); $('bLabDbl').classList.toggle('on',S.labdbl>0.5);
+  $('labbpm').value=S.labbpm||130; $('vLabBpm').textContent=Math.round(S.labbpm||130)+' BPM'; $('labdepth').value=S.labdepth??0.9; $('vLabDepth').textContent=Math.round((S.labdepth??0.9)*100)+'%';
+  $('bLabKeep').classList.toggle('on',labMarks[LABK[k]]==='keep'); $('bLabDrop').classList.toggle('on',labMarks[LABK[k]]==='drop');
+  $('labMarks').textContent=LABK.filter(n=>labMarks[n]).map(n=>n+': '+labMarks[n]).join(' · '); }
+function labSet(k,v){ S[k]=v; send(k+' '+v); labShow(); }
+{ $('bLab').onclick=()=>labSet('lab',S.lab>0.5?0:1);
+  $('bLabPrev').onclick=()=>labSet('labkick',(Math.round(S.labkick||0)+LABK.length-1)%LABK.length);
+  $('bLabNext').onclick=()=>labSet('labkick',(Math.round(S.labkick||0)+1)%LABK.length);
+  const mark=m=>{ const n=LABK[Math.round(S.labkick||0)]; if(labMarks[n]===m) delete labMarks[n]; else labMarks[n]=m; try{ localStorage.setItem('puckLabMarks',JSON.stringify(labMarks)); }catch(e){} labShow(); };
+  $('bLabKeep').onclick=()=>mark('keep'); $('bLabDrop').onclick=()=>mark('drop');
+  $('bLabCopy').onclick=async()=>{ const t='Lab kick shapes: '+LABK.map(n=>n+' = '+(labMarks[n]||'not judged')).join(', '); try{ await navigator.clipboard.writeText(t); log('copied: '+t); }catch(e){ log(t); } };
+  $('labSrc').querySelectorAll('button[data-b]').forEach(b=>b.onclick=()=>labSet('labsrc',+b.dataset.b));
+  $('bLabDbl').onclick=()=>labSet('labdbl',S.labdbl>0.5?0:1);
+  for(const k of ['labbpm','labdepth']){ let t=null; $(k).addEventListener('input',()=>{ S[k]=parseFloat($(k).value); labShow(); clearTimeout(t); t=setTimeout(()=>send(k+' '+S[k]),100); }); }
+  $('bLabFeedOn').onclick=()=>send('feed 1'); $('bLabFeedOff').onclick=()=>send('feed 0'); }
 function tintShow(){ const v=Math.round(S.tint||0); $('tint').value=v; $('vTint').textContent=v===0?'default':(v>0?'+':'')+v; }
 { let t=null; $('tint').addEventListener('input',()=>{ S.tint=parseFloat($('tint').value); tintShow(); clearTimeout(t); t=setTimeout(()=>send('tint '+S.tint),100); });
   $('bTintDef').onclick=()=>{ S.tint=0; tintShow(); send('tint 0'); };

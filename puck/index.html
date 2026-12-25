@@ -79,8 +79,8 @@ summary{font:500 .74rem var(--mono);text-transform:uppercase;letter-spacing:.08e
   <label class="sl"><input type="range" id="labbpm" min="60" max="200" step="1" value="130"></label>
   <div style="font-size:.78rem;color:var(--muted);margin:-6px 0 8px">Of the test rhythm.</div>
   <h2>Depth <b id="vLabDepth">-</b></h2>
-  <label class="sl"><input type="range" id="labdepth" min="0" max="1" step="0.05" value="0.9"></label>
-  <div style="font-size:.78rem;color:var(--muted);margin:-6px 0 8px">How dark the kick goes. Colours come from the theme below.</div>
+  <label class="sl"><input type="range" id="labdepth" min="0" max="1" step="0.05" value="0.3"></label>
+  <div style="font-size:.78rem;color:var(--muted);margin:-6px 0 8px">A usual kick. On music, soft hits go less deep and hard ones deeper.</div>
   <h2>Music from the laptop</h2>
   <div class="row"><button class="small" id="bLabFeedOn">Feed on</button><button class="small" id="bLabFeedOff">Feed off</button></div>
   </div>
@@ -417,7 +417,7 @@ const LABK=['Dim','Dip from the top','Band down','Jump up','Dim and turn','Dim a
 let labMarks={}; try{ labMarks=JSON.parse(localStorage.getItem('puckLabMarks')||'{}'); }catch(e){}
 function labShow(){ const on=S.lab>0.5, k=Math.round(S.labkick||0); $('bLab').textContent=on?'On':'Off'; $('bLab').classList.toggle('on',on); $('labBox').classList.toggle('hide',!on);
   $('vLabKick').textContent=(k+1)+' of '+LABK.length+': '+LABK[k]; $('labSrc').querySelectorAll('button[data-b]').forEach(b=>b.classList.toggle('on',+b.dataset.b===Math.round(S.labsrc||0))); $('bLabDbl').classList.toggle('on',S.labdbl>0.5);
-  $('labbpm').value=S.labbpm||130; $('vLabBpm').textContent=Math.round(S.labbpm||130)+' BPM'; $('labdepth').value=S.labdepth??0.9; $('vLabDepth').textContent=Math.round((S.labdepth??0.9)*100)+'%';
+  $('labbpm').value=S.labbpm||130; $('vLabBpm').textContent=Math.round(S.labbpm||130)+' BPM'; $('labdepth').value=S.labdepth??0.3; $('vLabDepth').textContent=Math.round((S.labdepth??0.3)*100)+'%';
   $('bLabKeep').classList.toggle('on',labMarks[LABK[k]]==='keep'); $('bLabDrop').classList.toggle('on',labMarks[LABK[k]]==='drop');
   $('labMarks').textContent=LABK.filter(n=>labMarks[n]).map(n=>n+': '+labMarks[n]).join(' · '); }
 function labSet(k,v){ S[k]=v; send(k+' '+v); labShow(); }

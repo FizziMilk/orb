@@ -73,7 +73,7 @@ summary{font:500 .74rem var(--mono);text-transform:uppercase;letter-spacing:.08e
   <h2 style="display:flex;justify-content:space-between;align-items:center"><span>Tint <b id="vTint">default</b></span><span><button class="small" id="bTintDef">Default</button> <button class="small" id="bTintSave">Save</button></span></h2>
   <label class="sl"><input type="range" id="tint" min="-180" max="180" step="5" value="0"></label>
   <div style="font-size:.78rem;color:var(--muted);margin:-6px 0 8px">Shifts this theme's colours. Kept only if you press Save.</div>
-  <details id="preBox"><summary style="cursor:pointer;margin:4px 0 10px">Edit this theme</summary>
+  <details id="preBox"><summary style="cursor:pointer;margin:4px 0 10px">Lab: edit this theme</summary>
   <div class="row" style="justify-content:flex-end;margin-bottom:4px"><button class="small" id="bPreDef">Default</button><button class="small" id="bPreSave">Save</button><button class="small" id="bPreCopy">Copy code</button><button class="small" id="bPrePaste">Paste code</button></div>
   <h2>Kick size <b id="vPkick">-</b></h2>
   <label class="sl"><input type="range" id="pkick" min="0" max="2" step="0.05" value="1"></label>
@@ -96,6 +96,9 @@ summary{font:500 .74rem var(--mono);text-transform:uppercase;letter-spacing:.08e
   <h2>Colours</h2>
   <div class="row" id="pcols"><input type="color" data-c="0"><input type="color" data-c="1"><input type="color" data-c="2"><input type="color" data-c="3"></div>
   <div style="font-size:.78rem;color:var(--muted);margin:-6px 0 8px">From the cool end to the hot end. Kept only if you press Save.</div>
+  <h2 style="display:flex;justify-content:space-between;align-items:center"><span>Kept <b id="vKept">0</b></span><span><button class="small" id="bKeep">Keep this</button> <button class="small" id="bKeptCopy">Copy kept</button> <button class="small" id="bKeptClear">Clear</button></span></h2>
+  <div id="keptList" style="font-size:.78rem;margin:0 0 8px"></div>
+  <div style="font-size:.78rem;color:var(--muted);margin:-2px 0 8px">Combinations you liked. Tap one to load it.</div>
   </details>
   <h2>Where is the puck</h2>
   <div class="row" id="places"><button data-p="desk">Stage</button><button data-p="behind">Distant</button><button data-p="home">Home</button></div>
@@ -397,6 +400,14 @@ function preShow(){ if(!P) return; $('pkick').value=P.kick; $('vPkick').textCont
   $('bPreSave').onclick=()=>send('presetsave');
   $('bPreCopy').onclick=async()=>{ if(!P) return; try{ await navigator.clipboard.writeText(P.code); log('copied: '+P.code); }catch(e){ log(P.code); } };
   $('bPrePaste').onclick=async()=>{ let c=''; try{ c=await navigator.clipboard.readText(); }catch(e){} if(!c) c=prompt('Preset code')||''; c=c.trim(); if(/^preset /.test(c)) send(c); else if(c) log('That is not a preset code'); }; }
+const KICKN=['bounce','sides','breath','swing','dim','band','line'], CLAPN=['spot','spark','ripple','top glow','none'], DROPN=['swell','hot colours','band storm'];
+let kept=[]; try{ kept=JSON.parse(localStorage.getItem('puckKept')||'[]'); }catch(e){}
+function keptName(c){ const f=c.split(' '), t=+f[1]; return (PALETTES[t]?PALETTES[t][0]:'theme '+t)+': '+(KICKN[+f[6]]||'own kick')+', clap '+(CLAPN[+f[12]||0]||'own')+', drop '+(DROPN[+f[13]||0]||'own')+', kick '+Math.round(+f[3]*100)+'%'; }
+function keptShow(){ $('vKept').textContent=kept.length; const d=$('keptList'); d.textContent=''; kept.forEach((c,i)=>{ const r=document.createElement('div'); r.style.cssText='display:flex;justify-content:space-between;gap:8px;padding:3px 0;cursor:pointer'; const a=document.createElement('span'); a.textContent=keptName(c); a.onclick=()=>{ const t=+c.split(' ')[1]; send('theme '+t); send('lamp 0'); send('auto 0'); send(c); send('preset'); S.theme=t; S.lamp=0; reflectAll(); }; const x=document.createElement('span'); x.textContent='remove'; x.style.color='var(--muted)'; x.onclick=()=>{ kept.splice(i,1); keptStore(); }; r.append(a,x); d.append(r); }); }
+function keptStore(){ try{ localStorage.setItem('puckKept',JSON.stringify(kept)); }catch(e){} keptShow(); }
+{ $('bKeep').onclick=()=>{ if(!P) return; if(!kept.includes(P.code)) kept.push(P.code); keptStore(); };
+  $('bKeptCopy').onclick=async()=>{ const t=kept.map(c=>keptName(c)+'\n'+c).join('\n'); if(!t) return; try{ await navigator.clipboard.writeText(t); log('copied '+kept.length+' kept'); }catch(e){ log(t); } };
+  $('bKeptClear').onclick=()=>{ if(kept.length && confirm('Remove all kept combinations?')){ kept=[]; keptStore(); } }; keptShow(); }
 function tintShow(){ const v=Math.round(S.tint||0); $('tint').value=v; $('vTint').textContent=v===0?'default':(v>0?'+':'')+v; }
 { let t=null; $('tint').addEventListener('input',()=>{ S.tint=parseFloat($('tint').value); tintShow(); clearTimeout(t); t=setTimeout(()=>send('tint '+S.tint),100); });
   $('bTintDef').onclick=()=>{ S.tint=0; tintShow(); send('tint 0'); };

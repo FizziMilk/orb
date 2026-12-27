@@ -254,7 +254,7 @@ async function connect(known,again){
 }
 function askPin(msg){ state(msg,'warn'); $('pinBox').classList.remove('hide'); $('pin').focus(); }
 let wantGone=false, retries=0, quietStat=0;
-function onGone(){ const wasUp=!!up; if(up){ up.gone=true; up.wake(); } rx=null; authed=false; collecting=null; quietStat=0; clearInterval(statTimer); $('main').classList.add('hide'); $('btnConn').textContent='Connect'; $('ver').textContent='';
+function onGone(){ clearTimeout(collectTimer); const wasUp=!!up; if(up){ up.gone=true; up.wake(); } rx=null; authed=false; collecting=null; quietStat=0; clearInterval(statTimer); $('main').classList.add('hide'); $('btnConn').textContent='Connect'; $('ver').textContent='';
   if(wantGone||wasUp||!dev){ wantGone=false; state('Disconnected. Tap Connect to reconnect.','warn'); return; }
   retries=0; retry(); }
 // the link dropped by itself (out of range, or the puck restarted or went to sleep): try again a few times
@@ -315,20 +315,27 @@ function onLine(l){
   else log(l);
   if(up && l.startsWith('ota ')){ if(l.startsWith('ota ready')) up.ready=true; else if(l.startsWith('ota ack ')) up.acked=parseInt(l.slice(8)); else if(l.startsWith('ota ok')) up.ok=true; else if(l.startsWith('ota fail')) up.fail=l.includes('otabegin')?'wrong admin PIN':l.slice(9); up.wake(); return; }
   if(l.startsWith('hello puck ')){ $('ver').textContent=l.slice(11); $('main').classList.remove('hide'); loadAll(); checkOnline(); return; }
-  if(collecting){ if(l==='end'){ const c=collecting; collecting=null; buildSettings(c); return; } const m=l.match(/^(\w+) (-?[\d.]+)\s*(?:\((.*)\))?$/); if(m){ collecting.push(m[1]); S[m[1]]=parseFloat(m[2]); if(m[3]) help[m[1]]=m[3]; } return; }
+  if(collecting){ if(l==='end'){ endCollect(); return; } const m=l.match(/^(\w+) (-?[\d.]+)\s*(?:\((.*)\))?$/); if(m){ collecting.push(m[1]); S[m[1]]=parseFloat(m[2]); if(m[3]) help[m[1]]=m[3]; } collectSoon(); return; }
   if(l.startsWith('stat ')) return onStat(l);
   { const mp=l.match(/^preset \d+ (-?[\d.]+) ([\d.]+) ([\d.]+) ([\d.]+) (\d) ([0-9a-f]{6}) ([0-9a-f]{6}) ([0-9a-f]{6}) ([0-9a-f]{6})(?: (-?[\d.]+))?(?: (\d) (\d))?$/); if(mp){ P={code:l, kick:+mp[2], speed:+mp[3], shade:+mp[4], beat:+mp[5], col:mp.slice(6,10), half:mp[10]===undefined?-1:+mp[10], clap:+(mp[11]||0), drop:+(mp[12]||0)}; S.tint=parseFloat(mp[1]); tintShow(); preShow(); return; }
     if(l==='ok preset saved'||l.startsWith('preset:')){ log(l); return; } }
   { const ml=l.match(/^ltune (\d+)(?: (-?[\d.]+) ([\d.]+) (-?[\d.]+) ([\d.]+))?$/); if(ml){ S.lt=ml[2]===undefined?null:{look:+ml[1],mix:+ml[2],depth:+ml[3],dmix:+ml[4],ddepth:+ml[5]}; ltShow(); return; } }
   if(/^ltunes/.test(l) && ltCopy){ ltCopy=false; const txt=l.length>7?l:'ltunes (nothing set)'; (navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>log('Copied: '+txt)).catch(()=>prompt('Copy this',txt)); return; }
   { const mt=l.match(/^tint (-?[\d.]+)$/); if(mt){ S.tint=parseFloat(mt[1]); tintShow(); return; } }
-  let m=l.match(/^(\w+) (-?[\d.]+)$/); if(m && labEcho) labEcho[m[1]]=1; if(m && (m[1] in S)){ S[m[1]]=parseFloat(m[2]); reflect(m[1]); return; }
+  let m=l.match(/^(\w+) (-?[\d.]+)$/); if(m && labEcho) labEcho[m[1]]=1; if(m && ((m[1] in S) || (m[1] in RANGES))){ S[m[1]]=parseFloat(m[2]); reflect(m[1]); return; }
   m=l.match(/^theme (.+)$/); if(m){ const i=PALETTES.findIndex(p=>p[0]===m[1]); if(i>=0){ S.theme=i; S.lamp=0; S.move=0; reflectAll(); } return; }
   m=l.match(/^remote: alternate (\d)/); if(m){ S.move=+m[1]; reflect('move'); return; }
   if(l==='remote: lamp on'){ S.lamp=1; reflect('lamp'); } if(l==='remote: lamp off'){ S.lamp=0; reflect('lamp'); }
 }
 function poll(){ quietStat++; send('stat',true); send('ltune',true); }
-function loadAll(){ collecting=[]; send('get',true); send('tint',true); send('preset',true); clearInterval(statTimer); statTimer=setInterval(()=>{ if(authed && !document.hidden && !collecting && !up && !mic) poll(); },4000); setTimeout(poll,600); }
+// The settings list ends with 'end'. A puck on N120 or older can lose part of the list over Bluetooth, sometimes 'end' too (the list is longer than its send buffer):
+// then the page waited for ever and showed dashes everywhere while commands still worked (Ben at the stage test, 27 Dec). Now the list also counts as complete
+// 2.5 s after its last line (6 s if none came), and every setting that did not arrive is asked for by name.
+let collectTimer=null;
+function collectSoon(first){ clearTimeout(collectTimer); collectTimer=setTimeout(()=>{ if(collecting) endCollect(); },first?6000:2500); }   // (review N122: 6 s for the first line, so a slow start does not ask for every setting by name)
+function endCollect(){ clearTimeout(collectTimer); const c=collecting||[]; collecting=null; const miss=Object.keys(RANGES).filter(k=>!c.includes(k)); buildSettings(c.concat(miss));
+  if(miss.length){ log('# '+miss.length+' settings missing from the list, asking for them'); for(const k of miss) send(k,true); send('tint',true); send('preset',true); } }
+function loadAll(){ collecting=[]; collectSoon(true); send('get',true); send('tint',true); send('preset',true); clearInterval(statTimer); statTimer=setInterval(()=>{ if(authed && !document.hidden && !collecting && !up && !mic) poll(); },4000); setTimeout(poll,600); }
 function onStat(l){
   const g=(re)=>{ const m=l.match(re); return m?m[1]:'-'; };
   $('sMode').textContent=g(/mode (\w+)/); $('sBpm').textContent=g(/beat ([^,]+)/); $('sMa').textContent=g(/LEDs ([^,]+)/);

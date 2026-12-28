@@ -483,7 +483,6 @@ const LABPRE=[null,   // the looks run as the puck's real looks on the made-up t
   {n:'Pearl',th:5,s:{look:0,lab:0,labtest:1}},
   {n:'Club light',th:0,s:{look:0,lab:0,labtest:1}},
   {n:'Aurora',th:10,s:{look:0,lab:0,labtest:1}},
-  {n:'Old Magas',th:0,s:{look:13,lab:0,labtest:1}},
   {n:'Horror disco',th:3,s:{look:0,lab:0,labtest:1}},
   {n:'To judge: italo on the shared build (spots turn)',th:2,s:{labfield:1,labmove:22,labdepth:0.6,labhl:5,labdrop:5}},
   {n:'To judge: horror disco, italo-like fog (spots step)',th:3,s:{labpal:7,labfield:6,labmove:23,labdepth:0.6,labceil:0.4,labdrop:1}},
@@ -572,7 +571,7 @@ ORDER.forEach((i,g)=>{ const p=PALETTES[i], b=document.createElement('button'), 
   b.onclick=()=>{ if(Math.round(S.theme)===i && !(S.lamp>0.5) && !EXTRA.includes(Math.round(S.look))){ } else { send('theme '+i); send('look 0'); S.look=0; send('lamp 0'); send('move 0'); send('auto 0'); send('tint'); send('preset'); S.theme=i; S.lamp=0; S.move=0; reflectAll(); saveSoon(); } };
   $('themes').appendChild(b); });
 const EXTRA=[13];   // looks without a remote button
-[[13,'old magas']].forEach(([n,name])=>{ const b=document.createElement('button'); b.className='small'; b.textContent=name; b.style.margin='6px 6px 0 0';
+[].forEach(([n,name])=>{   /* (Ben 28 Dec: 'You can remove old magas from the screen'; was [[13,'old magas']]) */  const b=document.createElement('button'); b.className='small'; b.textContent=name; b.style.margin='6px 6px 0 0';
   b.onclick=()=>{ send('auto 0'); send('lamp 0'); send('look '+n); S.look=n; S.theme=0; S.lamp=0; S.auto=0; reflectAll(); saveSoon(); }; $('themes').after(b); });
 for(const b of $('modes').children) b.onclick=()=>{ if(b.dataset.m==='lamp'){ S.lamp=S.lamp>0.5?0:1; send('lamp '+S.lamp); } else { S.mode=+b.dataset.m; S.lamp=0; send('lamp 0'); send('mode '+S.mode); } reflect('mode'); reflect('theme'); saveSoon(); };
 for(const b of $('variants').children) b.onclick=()=>{ S.move=+b.dataset.v; send('move '+S.move); reflect('move'); };
